@@ -99,6 +99,14 @@ export async function create(req: Request, res: Response, next: NextFunction): P
       }
     }
 
+    if (parentId) {
+      const parent = await prisma.task.findFirst({ where: { id: parentId, userId: uid(req) } });
+      if (!parent) {
+        res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Parent task not found' } });
+        return;
+      }
+    }
+
     if (labelIds?.length) {
       const owned = await prisma.label.findMany({
         where: { id: { in: labelIds }, userId: uid(req) },
