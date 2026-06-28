@@ -38,6 +38,8 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
       req.query as Record<string, string | undefined>;
 
     const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
     const endOfToday = new Date(now);
     endOfToday.setHours(23, 59, 59, 999);
     const sevenDaysLater = new Date(now);
@@ -54,7 +56,7 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
     }
 
     if (today === 'true') {
-      where['dueDate']   = { lte: endOfToday };
+      where['dueDate']   = { gte: startOfToday, lte: endOfToday };
       where['completed'] = false;
     } else if (upcoming === 'true') {
       where['dueDate']   = { gte: now, lte: sevenDaysLater };

@@ -97,6 +97,19 @@ describe('GET /api/tasks', () => {
     expect(res.body.data).toHaveLength(1);
   });
 
+  test('?today=true — excludes tasks due before today (lower-bound fix BUG-01)', async () => {
+    const { user, token } = await createTestUser();
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1); yesterday.setHours(12, 0, 0, 0);
+    const todayNoon = new Date(); todayNoon.setHours(12, 0, 0, 0);
+
+    await createTestTask(user.id, { dueDate: yesterday });
+    await createTestTask(user.id, { dueDate: todayNoon });
+
+    const res = await api.get('/api/tasks?today=true').set(bearer(token));
+    expect(res.body.data).toHaveLength(1);
+    expect(new Date(res.body.data[0].dueDate).toDateString()).toBe(todayNoon.toDateString());
+  });
+
   test('?upcoming=true — tasks due within 7 days (not today)', async () => {
     const { user, token } = await createTestUser();
     const in3 = new Date(); in3.setDate(in3.getDate() + 3);
