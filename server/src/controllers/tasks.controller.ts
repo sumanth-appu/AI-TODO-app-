@@ -248,7 +248,9 @@ export async function complete(req: Request, res: Response, next: NextFunction):
       data: {
         completed,
         completedAt: completed ? new Date() : null,
-        status:      completed ? 'DONE' : 'BACKLOG',
+        // Only reset to BACKLOG when actually un-completing (was true → false).
+        // If completed is not changing (false → false), preserve the current status.
+        status: completed ? 'DONE' : (task.completed ? 'BACKLOG' : undefined),
       },
       include: TASK_INCLUDE,
     });
