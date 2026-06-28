@@ -148,13 +148,9 @@ export async function getOne(req: Request, res: Response, next: NextFunction): P
       res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
       return;
     }
-    const task = await prisma.task.findUnique({ where: { id }, include: TASK_INCLUDE });
+    const task = await prisma.task.findFirst({ where: { id, userId: uid(req) }, include: TASK_INCLUDE });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
-      return;
-    }
-    if (task.userId !== uid(req)) {
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
       return;
     }
     res.status(200).json({ data: task });
@@ -169,13 +165,9 @@ export async function update(req: Request, res: Response, next: NextFunction): P
       res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
       return;
     }
-    const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
+    const task = await prisma.task.findFirst({ where: { id, userId: uid(req) }, select: { id: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
-      return;
-    }
-    if (task.userId !== uid(req)) {
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
       return;
     }
 
@@ -221,13 +213,9 @@ export async function remove(req: Request, res: Response, next: NextFunction): P
       res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
       return;
     }
-    const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
+    const task = await prisma.task.findFirst({ where: { id, userId: uid(req) }, select: { id: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
-      return;
-    }
-    if (task.userId !== uid(req)) {
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
       return;
     }
     await prisma.task.delete({ where: { id } });
@@ -243,13 +231,9 @@ export async function complete(req: Request, res: Response, next: NextFunction):
       res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
       return;
     }
-    const task = await prisma.task.findUnique({ where: { id } });
+    const task = await prisma.task.findFirst({ where: { id, userId: uid(req) } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
-      return;
-    }
-    if (task.userId !== uid(req)) {
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
       return;
     }
 

@@ -287,14 +287,14 @@ describe('GET /api/tasks/:id', () => {
     expect(res.body.error.code).toBe('TASK_NOT_FOUND');
   });
 
-  test('403 — cannot access another user\'s task', async () => {
+  test('404 — another user\'s task is not found (no ownership side-channel)', async () => {
     const { user: u1 }    = await createTestUser();
     const { token: t2 } = await createTestUser();
     const task            = await createTestTask(u1.id);
 
     const res = await api.get(`/api/tasks/${task.id}`).set(bearer(t2));
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('TASK_NOT_FOUND');
   });
 });
 
@@ -333,13 +333,13 @@ describe('PATCH /api/tasks/:id', () => {
     expect(res.status).toBe(404);
   });
 
-  test('403 — cannot update another user\'s task', async () => {
+  test('404 — another user\'s task is not found on update (no ownership side-channel)', async () => {
     const { user: u1 }    = await createTestUser();
     const { token: t2 } = await createTestUser();
     const task            = await createTestTask(u1.id);
 
     const res = await api.patch(`/api/tasks/${task.id}`).set(bearer(t2)).send({ title: 'Hijack' });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
   });
 });
 
@@ -460,13 +460,13 @@ describe('DELETE /api/tasks/:id', () => {
     expect(res.status).toBe(404);
   });
 
-  test('403 — cannot delete another user\'s task', async () => {
+  test('404 — another user\'s task is not found on delete (no ownership side-channel)', async () => {
     const { user: u1 }    = await createTestUser();
     const { token: t2 } = await createTestUser();
     const task            = await createTestTask(u1.id);
 
     const res = await api.delete(`/api/tasks/${task.id}`).set(bearer(t2));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
   });
 });
 
