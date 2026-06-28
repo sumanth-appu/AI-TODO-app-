@@ -21,7 +21,7 @@ export function Completed() {
           onDelete={() => {}}
         />
       )}
-      {viewMode === 'kanban' && <KanbanBoard tasks={tasks} />}
+      {!isLoading && viewMode === 'kanban' && <KanbanBoard tasks={tasks} />}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function Upcoming() {
           <div style={{ marginTop: 12 }}><AddTaskForm /></div>
         </>
       )}
-      {viewMode === 'kanban' && <KanbanBoard tasks={tasks} />}
+      {!isLoading && viewMode === 'kanban' && <KanbanBoard tasks={tasks} />}
     </div>
   );
 }
