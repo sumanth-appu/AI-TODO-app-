@@ -42,6 +42,9 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
     startOfToday.setHours(0, 0, 0, 0);
     const endOfToday = new Date(now);
     endOfToday.setHours(23, 59, 59, 999);
+    const startOfTomorrow = new Date(now);
+    startOfTomorrow.setDate(now.getDate() + 1);
+    startOfTomorrow.setHours(0, 0, 0, 0);
     const sevenDaysLater = new Date(now);
     sevenDaysLater.setDate(now.getDate() + 7);
 
@@ -59,7 +62,7 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
       where['dueDate']   = { gte: startOfToday, lte: endOfToday };
       where['completed'] = false;
     } else if (upcoming === 'true') {
-      where['dueDate']   = { gte: now, lte: sevenDaysLater };
+      where['dueDate']   = { gte: startOfTomorrow, lte: sevenDaysLater };
       where['completed'] = false;
     } else if (completed === 'true') {
       where['completed'] = true;
