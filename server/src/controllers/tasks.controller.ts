@@ -268,9 +268,13 @@ export async function updateStatus(req: Request, res: Response, next: NextFuncti
       res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
       return;
     }
-    const task = await prisma.task.findFirst({ where: { id, userId: uid(req) }, select: { id: true } });
+    const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
+      return;
+    }
+    if (task.userId !== uid(req)) {
+      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
       return;
     }
 
