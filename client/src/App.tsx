@@ -12,6 +12,7 @@ import { Today } from '@/pages/Today';
 import { Upcoming } from '@/pages/Upcoming';
 import { Completed } from '@/pages/Completed';
 import { ProjectView } from '@/pages/ProjectView';
+import { LabelView } from '@/pages/LabelView';
 import { ErrorPage } from '@/pages/ErrorPage';
 
 const router = createBrowserRouter([
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: 'completed',    element: <Completed /> },
       { path: 'board',        element: <Navigate to="/inbox" replace /> },
       { path: 'projects/:id', element: <ProjectView /> },
+      { path: 'labels/:id',   element: <LabelView /> },
       { path: '*',            element: <Navigate to="/inbox" replace /> },
     ],
   },
