@@ -428,6 +428,17 @@ describe('PATCH /api/tasks/:id/status (Kanban)', () => {
       .set(bearer(token)).send({ status: 'DOING' });
     expect(res.status).toBe(400);
   });
+
+  test('404 — another user\'s task is not found on status update (no ownership side-channel)', async () => {
+    const { user: u1 }  = await createTestUser();
+    const { token: t2 } = await createTestUser();
+    const task          = await createTestTask(u1.id);
+
+    const res = await api.patch(`/api/tasks/${task.id}/status`)
+      .set(bearer(t2)).send({ status: 'IN_PROGRESS' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('TASK_NOT_FOUND');
+  });
 });
 
 // ── DELETE /api/tasks/:id ─────────────────────────────────────────────────────
