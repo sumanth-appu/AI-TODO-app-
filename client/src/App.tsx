@@ -1,122 +1,87 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { authApi } from '@/api/auth';
+import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
+import { Layout } from '@/components/layout/Layout';
+import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { Login } from '@/pages/auth/Login';
+import { Register } from '@/pages/auth/Register';
+import { Inbox } from '@/pages/Inbox';
+import { Today } from '@/pages/Today';
+import { Upcoming } from '@/pages/Upcoming';
+import { Completed } from '@/pages/Completed';
+import { ProjectView } from '@/pages/ProjectView';
+import { ErrorPage } from '@/pages/ErrorPage';
 
-function App() {
-  const [count, setCount] = useState(0)
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <Navigate to="/inbox" replace />,
+  },
+  {
+    path: '/login',
+    element: <Login />,
+  },
+  {
+    path: '/register',
+    element: <Register />,
+  },
+  {
+    path: '/',
+    element: <ProtectedRoute><Layout /></ProtectedRoute>,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: 'inbox',        element: <Inbox /> },
+      { path: 'today',        element: <Today /> },
+      { path: 'upcoming',     element: <Upcoming /> },
+      { path: 'completed',    element: <Completed /> },
+      { path: 'board',        element: <Navigate to="/inbox" replace /> },
+      { path: 'projects/:id', element: <ProjectView /> },
+      { path: '*',            element: <Navigate to="/inbox" replace /> },
+    ],
+  },
+]);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+export function App() {
+  const { theme } = useUiStore();
+  const [ready, setReady] = useState(false);
 
-      <div className="ticks"></div>
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+  // Attempt silent session restore via httpOnly refresh cookie.
+  // FIX-001: Sequential — me() must not fire before refresh() resolves because
+  // the request interceptor attaches the token from the store, and the store
+  // is empty until refresh() completes and setAuth is called.
+  // FIX-005: [] not [setAuth] — Zustand actions are stable but the intent is
+  // "run once on mount", not "run whenever setAuth changes reference".
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const accessToken = await authApi.refresh();
+        if (!cancelled) {
+          const user = await authApi.me();
+          useAuthStore.getState().setAuth(user, accessToken);
+        }
+      } catch {
+        // No active session — ProtectedRoute will redirect to /login
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  if (!ready) {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
+        <div style={{ width: 32, height: 32, border: '3px solid var(--b0)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      </div>
+    );
+  }
+
+  return <RouterProvider router={router} />;
 }
-
-export default App
