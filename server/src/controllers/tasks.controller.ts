@@ -21,8 +21,9 @@ function uid(req: Request): number {
 }
 
 function parseId(raw: string | string[] | undefined): number {
-  const s = Array.isArray(raw) ? raw[0] : raw;
-  return parseInt(s ?? '0', 10);
+  const s = Array.isArray(raw) ? raw[0] : (raw ?? '');
+  const n = Number(s);
+  return Number.isInteger(n) && n > 0 ? n : NaN;
 }
 
 function toDate(s: string | null | undefined): Date | null | undefined {
@@ -143,6 +144,10 @@ export async function create(req: Request, res: Response, next: NextFunction): P
 export async function getOne(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const id   = parseId(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
+      return;
+    }
     const task = await prisma.task.findUnique({ where: { id }, include: TASK_INCLUDE });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
@@ -160,6 +165,10 @@ export async function getOne(req: Request, res: Response, next: NextFunction): P
 export async function update(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const id   = parseId(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
+      return;
+    }
     const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
@@ -208,6 +217,10 @@ export async function update(req: Request, res: Response, next: NextFunction): P
 export async function remove(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const id   = parseId(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
+      return;
+    }
     const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
@@ -226,6 +239,10 @@ export async function remove(req: Request, res: Response, next: NextFunction): P
 export async function complete(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const id   = parseId(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
+      return;
+    }
     const task = await prisma.task.findUnique({ where: { id } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
@@ -263,6 +280,10 @@ export async function complete(req: Request, res: Response, next: NextFunction):
 export async function updateStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const id   = parseId(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ error: { code: 'INVALID_ID', message: 'Task ID must be a positive integer' } });
+      return;
+    }
     const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
     if (!task) {
       res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Task not found' } });
