@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IconX, IconTrash, IconFlag, IconCalendar, IconRepeat } from '@tabler/icons-react';
 import { useUiStore } from '@/store/uiStore';
 import { useTask, useUpdateTask, useDeleteTask, useCompleteTask } from '@/hooks/useTasks';
+import { useLabels } from '@/hooks/useLabels';
 import { useToast } from '@/components/ui/ToastContainer';
 import { formatDueDate, isOverdue } from '@/lib/dateUtils';
 import type { Priority, Recurring } from '@/types';
@@ -14,12 +15,14 @@ const P_LABELS: Record<Priority, string> = { P1: 'Urgent', P2: 'High', P3: 'Medi
 export function TaskDetailPanel({ taskId }: { taskId: number }) {
   const { closeTask } = useUiStore();
   const { data: task, isLoading } = useTask(taskId);
+  const { data: allLabels } = useLabels();
   const updateTask  = useUpdateTask();
   const deleteTask  = useDeleteTask();
   const completeTask = useCompleteTask();
   const { showToast } = useToast();
   const [editTitle, setEditTitle] = useState<string | null>(null);
   const [recurringOpen, setRecurringOpen] = useState(false);
+  const [labelPickerOpen, setLabelPickerOpen] = useState(false);
 
   const isOpen = taskId !== null;
 
@@ -28,6 +31,15 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
       await updateTask.mutateAsync({ id: task.id, input: { title: editTitle } });
     }
     setEditTitle(null);
+  };
+
+  const handleLabelToggle = async (labelId: number) => {
+    if (!task) return;
+    const current = task.labels.map(l => l.id);
+    const updated = current.includes(labelId)
+      ? current.filter(id => id !== labelId)
+      : [...current, labelId];
+    await updateTask.mutateAsync({ id: task.id, input: { labelIds: updated } });
   };
 
   const handleRecurring = async (val: Recurring | null) => {
@@ -143,17 +155,51 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
               </div>
 
               {/* Labels */}
-              {task.labels.length > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ width: 14 }} />
-                  <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Labels</span>
-                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <span style={{ width: 14, paddingTop: 3, flexShrink: 0 }} />
+                <span style={{ fontSize: 12, color: 'var(--t2)', width: 70, flexShrink: 0, paddingTop: 3 }}>Labels</span>
+                <div style={{ flex: 1, position: 'relative' }}>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                     {task.labels.map(l => (
-                      <span key={l.id} style={{ fontSize: 11, color: l.color, background: `${l.color}22`, padding: '2px 7px', borderRadius: 20 }}>{l.name}</span>
+                      <button
+                        key={l.id}
+                        onClick={() => handleLabelToggle(l.id)}
+                        title="Click to remove"
+                        style={{ fontSize: 11, color: l.color, background: `${l.color}22`, padding: '2px 7px', borderRadius: 20, border: 'none', cursor: 'pointer' }}
+                      >
+                        {l.name} ×
+                      </button>
                     ))}
+                    <button
+                      onClick={() => setLabelPickerOpen(o => !o)}
+                      style={{ fontSize: 11, color: 'var(--t2)', background: 'var(--b1)', border: 'none', borderRadius: 20, padding: '2px 8px', cursor: 'pointer' }}
+                    >
+                      + Add label
+                    </button>
                   </div>
+                  {labelPickerOpen && (
+                    <div style={{ position: 'absolute', left: 0, top: 28, zIndex: 100, background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 8, padding: 4, minWidth: 160, boxShadow: '0 8px 24px rgba(0,0,0,.4)', maxHeight: 200, overflowY: 'auto' }}>
+                      {(allLabels ?? []).length === 0 && (
+                        <p style={{ fontSize: 12, color: 'var(--t2)', padding: '6px 10px', margin: 0 }}>No labels yet</p>
+                      )}
+                      {(allLabels ?? []).map(l => {
+                        const selected = task.labels.some(tl => tl.id === l.id);
+                        return (
+                          <button
+                            key={l.id}
+                            onClick={() => handleLabelToggle(l.id)}
+                            style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '6px 10px', background: selected ? 'var(--b1)' : 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--t0)', borderRadius: 6 }}
+                          >
+                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: l.color, flexShrink: 0 }} />
+                            {l.name}
+                            {selected && <span style={{ marginLeft: 'auto', color: 'var(--accent)' }}>✓</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Description */}
