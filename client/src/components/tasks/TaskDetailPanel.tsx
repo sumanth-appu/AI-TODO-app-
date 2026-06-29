@@ -64,6 +64,11 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
   };
 
   const handleAddSubtask = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setAddingSubtask(false);
+      setNewSubtaskTitle('');
+      return;
+    }
     if (e.key !== 'Enter' || !newSubtaskTitle.trim()) return;
     await createTask.mutateAsync({ title: newSubtaskTitle.trim(), parentId: taskId });
     setNewSubtaskTitle('');
