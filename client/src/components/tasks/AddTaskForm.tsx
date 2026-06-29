@@ -75,6 +75,11 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
   const priority = watch('priority');
   const dueDate  = watch('dueDate');
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); handleSubmit(onSubmit)(); }
+    if (e.key === 'Escape') { reset(); setSelectedProjectId(projectId); setSelectedLabelIds([]); setOpen(false); onCancel?.(); }
+  };
+
   const onSubmit = async (values: FormValues) => {
     try {
       await createTask.mutateAsync({ ...values, projectId: selectedProjectId, status, labelIds: selectedLabelIds });
@@ -116,7 +121,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
         {...register('title')}
         autoFocus
         placeholder="Task name"
-        onKeyDown={e => { if (e.key === 'Escape') { reset(); setOpen(false); onCancel?.(); } }}
+        onKeyDown={handleKeyDown}
         style={{
           width: '100%', background: 'transparent', border: 'none', outline: 'none',
           color: 'var(--t0)', fontSize: 14, fontWeight: 500, padding: '4px 0',
@@ -129,6 +134,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
         {...register('description')}
         placeholder="Description (optional)"
         rows={2}
+        onKeyDown={handleKeyDown}
         onInput={(e) => {
           const el = e.currentTarget;
           el.style.height = 'auto';
