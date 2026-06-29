@@ -13,6 +13,26 @@ function errText(err: unknown): { content: [{ type: 'text'; text: string }]; isE
 
 export function registerTools(server: McpServer): void {
 
+  // N-04: create_task
+  server.tool(
+    'create_task',
+    'Create a new task. Returns the created task object.',
+    {
+      title:       z.string().min(1).max(500),
+      description: z.string().max(2000).optional(),
+      dueDate:     z.string().optional(),
+      priority:    z.enum(['P1', 'P2', 'P3', 'NONE']).optional(),
+      projectId:   z.number().int().positive().optional(),
+      labelIds:    z.array(z.number().int().positive()).optional(),
+    },
+    async (args) => {
+      try {
+        const { data } = await apiClient.post<{ data: unknown }>('/tasks', args);
+        return text(data.data);
+      } catch (err) { return errText(err); }
+    },
+  );
+
   // N-03: list_tasks
   server.tool(
     'list_tasks',
