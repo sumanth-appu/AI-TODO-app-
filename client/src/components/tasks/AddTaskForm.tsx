@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,9 +27,20 @@ interface Props {
 }
 
 export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) {
-  const [open, setOpen] = useState(false);
-  const createTask      = useCreateTask();
-  const { showToast }   = useToast();
+  const [open, setOpen]               = useState(false);
+  const [datePanelOpen, setDatePanelOpen] = useState(false);
+  const dateRef                       = useRef<HTMLDivElement>(null);
+  const createTask                    = useCreateTask();
+  const { showToast }                 = useToast();
+
+  useEffect(() => {
+    if (!datePanelOpen) return;
+    const h = (e: MouseEvent) => {
+      if (!dateRef.current?.contains(e.target as Node)) setDatePanelOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [datePanelOpen]);
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -37,6 +48,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
   });
 
   const priority = watch('priority');
+  const dueDate  = watch('dueDate');
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -104,14 +116,35 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
       />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        <input
-          {...register('dueDate')}
-          type="date"
-          style={{
-            background: 'var(--bg3)', border: '1px solid var(--b1)', borderRadius: 6,
-            color: 'var(--t1)', fontSize: 12, padding: '4px 8px', cursor: 'pointer',
-          }}
-        />
+        {/* D-02: Date chip */}
+        <div ref={dateRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setDatePanelOpen(o => !o)}
+            style={chipStyle(!!dueDate)}
+          >
+            📅 {dueDate ? formatDueDate(dueDate) : 'Due date'}
+          </button>
+          {datePanelOpen && (
+            <div style={popoverStyle} onMouseDown={e => e.stopPropagation()}>
+              <input
+                type="date"
+                value={dueDate || ''}
+                onChange={e => setValue('dueDate', e.target.value || undefined)}
+                style={{ background: 'transparent', border: 'none', color: 'var(--t0)', fontSize: 12, outline: 'none', width: '100%', padding: '4px 8px' }}
+              />
+              {dueDate && (
+                <button
+                  type="button"
+                  onClick={() => { setValue('dueDate', undefined); setDatePanelOpen(false); }}
+                  style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t3)', fontSize: 12, padding: '4px 8px', borderTop: '1px solid var(--b1)' }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Priority selector */}
         <div style={{ display: 'flex', gap: 4 }}>
@@ -153,3 +186,29 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
     </form>
   );
 }
+
+function formatDueDate(iso: string): string {
+  const [, m, d] = iso.split('-').map(Number);
+  return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${d}`;
+}
+
+const chipStyle = (active: boolean): React.CSSProperties => ({
+  display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, whiteSpace: 'nowrap',
+  background: active ? 'var(--b1)' : 'transparent',
+  border: `1px solid ${active ? 'var(--accent)' : 'var(--b1)'}`,
+  borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
+  color: active ? 'var(--accent)' : 'var(--t2)',
+});
+
+const popoverStyle: React.CSSProperties = {
+  position: 'absolute', top: '100%', left: 0, marginTop: 4,
+  background: 'var(--bg1)', border: '1px solid var(--b1)',
+  borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,.15)',
+  zIndex: 100, minWidth: 160, padding: 4,
+};
+
+const menuItemStyle: React.CSSProperties = {
+  width: '100%', textAlign: 'left', background: 'none', border: 'none',
+  cursor: 'pointer', color: 'var(--t0)', padding: '6px 10px', borderRadius: 6,
+  display: 'flex', alignItems: 'center', gap: 8,
+};
