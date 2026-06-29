@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRegister } from '@/hooks/useAuth';
-import { IconCheckbox } from '@tabler/icons-react';
+import { IconCheckbox, IconEye, IconEyeOff } from '@tabler/icons-react';
 
 const schema = z.object({
   name:     z.string().min(2, 'Name must be at least 2 characters'),
@@ -16,6 +17,7 @@ type FormValues = z.infer<typeof schema>;
 export function Register() {
   const navigate  = useNavigate();
   const register_ = useRegister();
+  const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
@@ -37,26 +39,41 @@ export function Register() {
         <p style={{ fontSize: 13, color: 'var(--t2)', marginBottom: 24 }}>Start managing your tasks</p>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {[
-            { key: 'name',    label: 'Full name', type: 'text',     placeholder: 'Jane Smith' },
-            { key: 'email',   label: 'Email',     type: 'email',    placeholder: 'you@example.com' },
-            { key: 'password',label: 'Password',  type: 'password', placeholder: '••••••••' },
-          ].map(f => (
-            <div key={f.key}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--t1)', marginBottom: 5 }}>{f.label}</label>
+          {/* Name */}
+          <div>
+            <label style={labelStyle}>Full name</label>
+            <input {...register('name')} type="text" placeholder="Jane Smith" style={inputStyle} />
+            {errors.name && <p style={errorStyle}>{errors.name.message}</p>}
+          </div>
+
+          {/* Email */}
+          <div>
+            <label style={labelStyle}>Email</label>
+            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle} />
+            {errors.email && <p style={errorStyle}>{errors.email.message}</p>}
+          </div>
+
+          {/* Password */}
+          <div>
+            <label style={labelStyle}>Password</label>
+            <div style={{ position: 'relative' }}>
               <input
-                {...register(f.key as keyof FormValues)}
-                type={f.type}
-                placeholder={f.placeholder}
-                style={{ width: '100%', background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 8, padding: '9px 12px', color: 'var(--t0)', fontSize: 14, outline: 'none' }}
+                {...register('password')}
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                style={{ ...inputStyle, paddingRight: 36 }}
               />
-              {errors[f.key as keyof FormValues] && (
-                <p style={{ fontSize: 11, color: 'var(--p1c)', marginTop: 4 }}>
-                  {errors[f.key as keyof FormValues]?.message}
-                </p>
-              )}
+              <button
+                type="button"
+                onClick={() => setShowPassword(s => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex', padding: 2 }}
+              >
+                {showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+              </button>
             </div>
-          ))}
+            {errors.password && <p style={errorStyle}>{errors.password.message}</p>}
+          </div>
 
           {register_.error && (
             <p style={{ fontSize: 11, color: 'var(--p1c)', background: 'var(--p1bg)', padding: '8px 10px', borderRadius: 6 }}>
@@ -64,7 +81,7 @@ export function Register() {
             </p>
           )}
 
-          <button type="submit" disabled={register_.isPending} style={{ background: 'linear-gradient(135deg,var(--accent),var(--accent2))', border: 'none', borderRadius: 8, padding: '11px 0', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', marginTop: 4 }}>
+          <button type="submit" disabled={register_.isPending} style={btnStyle}>
             {register_.isPending ? 'Creating account…' : 'Create account'}
           </button>
         </form>
@@ -77,3 +94,8 @@ export function Register() {
     </div>
   );
 }
+
+const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--t1)', marginBottom: 5 };
+const inputStyle: React.CSSProperties = { width: '100%', background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 8, padding: '9px 12px', color: 'var(--t0)', fontSize: 14, outline: 'none' };
+const errorStyle: React.CSSProperties = { fontSize: 11, color: 'var(--p1c)', marginTop: 4 };
+const btnStyle:   React.CSSProperties = { background: 'linear-gradient(135deg,var(--accent),var(--accent2))', border: 'none', borderRadius: 8, padding: '11px 0', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', marginTop: 4 };
