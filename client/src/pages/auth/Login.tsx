@@ -21,8 +21,10 @@ export function Login() {
   });
 
   const onSubmit = async (values: FormValues) => {
-    await login.mutateAsync(values);
-    navigate('/inbox');
+    try {
+      await login.mutateAsync(values);
+      navigate('/inbox');
+    } catch { /* error state is surfaced via login.error */ }
   };
 
   return (

@@ -26,8 +26,10 @@ export function Register() {
   const pwStrength = strengthScore(pwValue);
 
   const onSubmit = async ({ name, email, password }: FormValues) => {
-    await register_.mutateAsync({ name, email, password });
-    navigate('/inbox');
+    try {
+      await register_.mutateAsync({ name, email, password });
+      navigate('/inbox');
+    } catch { /* error state is surfaced via register_.error */ }
   };
 
   return (
