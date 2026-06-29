@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerTools } from './tools.js';
+import { registerResources } from './resources.js';
 
 export const server = new McpServer({
   name: 'todo-app',
@@ -9,6 +10,7 @@ export const server = new McpServer({
 });
 
 registerTools(server);
+registerResources(server);
 
 export async function startMcpServer(): Promise<void> {
   const transport = new StdioServerTransport();
