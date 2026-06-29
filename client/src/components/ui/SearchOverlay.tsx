@@ -15,6 +15,21 @@ function useDebounce<T>(value: T, delay: number): T {
   return debounced;
 }
 
+function highlightMatch(text: string, query: string): React.ReactNode {
+  if (!query) return text;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark style={{ background: 'var(--accent)', color: '#fff', borderRadius: 2, padding: '0 2px', fontStyle: 'normal' }}>
+        {text.slice(idx, idx + query.length)}
+      </mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
+
 export function SearchOverlay() {
   const { searchOpen, closeSearch, openTask } = useUiStore();
   const navigate = useNavigate();
@@ -110,7 +125,7 @@ export function SearchOverlay() {
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
-                      {t.title}
+                      {highlightMatch(t.title, debouncedQ)}
                     </p>
                     <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
                       {t.project && <span style={{ fontSize: 11, color: 'var(--t2)' }}>{t.project.name}</span>}
@@ -137,7 +152,7 @@ export function SearchOverlay() {
                   onMouseLeave={e => (e.currentTarget.style.background = globalIdx === highlightedIndex ? 'var(--b2)' : 'none')}
                 >
                   <span style={{ width: 10, height: 10, borderRadius: '50%', background: p.color, flexShrink: 0 }} />
-                  <span style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500 }}>{p.name}</span>
+                  <span style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500 }}>{highlightMatch(p.name, debouncedQ)}</span>
                 </button>
                 );
               })}
