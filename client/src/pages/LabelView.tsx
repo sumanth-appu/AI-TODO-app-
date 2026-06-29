@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { IconTag } from '@tabler/icons-react';
-import { useTasks, useCompleteTask, useDeleteTask } from '@/hooks/useTasks';
+import { useTasks, useCompleteTask, useDeleteTask, useCreateTask } from '@/hooks/useTasks';
 import { useLabels } from '@/hooks/useLabels';
 import { TaskList } from '@/components/tasks/TaskList';
 import { KanbanBoard } from '@/components/tasks/KanbanBoard';
@@ -20,12 +20,26 @@ export function LabelView() {
 
   const complete = useCompleteTask({ labelId });
   const delete_  = useDeleteTask();
+  const create   = useCreateTask();
   const { showToast } = useToast();
 
   const handleDelete = async (taskId: number) => {
     const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const snapshot = {
+      title:       task.title,
+      description: task.description ?? undefined,
+      dueDate:     task.dueDate,
+      priority:    task.priority,
+      projectId:   task.projectId,
+      status:      task.status,
+      labelIds:    task.labels.map(l => l.id),
+    };
     await delete_.mutateAsync(taskId);
-    showToast(`"${task?.title}" deleted`, 'info');
+    showToast(`"${task.title}" deleted`, 'error', {
+      label: 'Undo',
+      onClick: () => create.mutateAsync(snapshot).catch(() => {}),
+    });
   };
 
   return (
