@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IconFolder } from '@tabler/icons-react';
-import { useTasks, useCompleteTask, useDeleteTask } from '@/hooks/useTasks';
+import { useTasks, useCompleteTask, useDeleteTask, useCreateTask } from '@/hooks/useTasks';
 import { useProjects } from '@/hooks/useProjects';
 import { TaskList } from '@/components/tasks/TaskList';
 import { KanbanBoard } from '@/components/tasks/KanbanBoard';
@@ -21,13 +21,27 @@ export function ProjectView() {
   const { data: tasks = [], isLoading } = useTasks(filters);
   const complete  = useCompleteTask(filters);
   const delete_   = useDeleteTask();
+  const create    = useCreateTask();
   const { showToast } = useToast();
   const [formKey, setFormKey] = useState(0);
 
   const handleDelete = async (taskId: number) => {
     const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    const snapshot = {
+      title:       task.title,
+      description: task.description ?? undefined,
+      dueDate:     task.dueDate,
+      priority:    task.priority,
+      projectId:   task.projectId,
+      status:      task.status,
+      labelIds:    task.labels.map(l => l.id),
+    };
     await delete_.mutateAsync(taskId);
-    showToast(`"${task?.title}" deleted`, 'info');
+    showToast(`"${task.title}" deleted`, 'error', {
+      label: 'Undo',
+      onClick: () => create.mutateAsync(snapshot).catch(() => {}),
+    });
   };
 
   return (
