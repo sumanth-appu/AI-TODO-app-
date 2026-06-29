@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { IconSearch, IconX } from '@tabler/icons-react';
+import { useUiStore } from '@/store/uiStore';
+import { useTasks } from '@/hooks/useTasks';
+import { useProjects } from '@/hooks/useProjects';
+import { formatDueDate, isOverdue } from '@/lib/dateUtils';
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debounced;
+}
+
+export function SearchOverlay() {
+  const { searchOpen, closeSearch, openTask } = useUiStore();
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const debouncedQ = useDebounce(q, 300);
+
+  const { data: results }          = useTasks({ q: debouncedQ || undefined });
+  const { data: allProjects = [] } = useProjects();
+  const filteredProjects = debouncedQ.length >= 2
+    ? allProjects.filter(p => p.name.toLowerCase().includes(debouncedQ.toLowerCase()))
+    : [];
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); /* opened by Navbar */ }
+      if (e.key === 'Escape') closeSearch();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [closeSearch]);
+
+  useEffect(() => { if (!searchOpen) setQ(''); }, [searchOpen]);
+
+  if (!searchOpen) return null;
+
+  return (
+    <div
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: 200, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '80px 16px 16px' }}
+      onClick={closeSearch}
+    >
+      <div
+        style={{ width: '100%', maxWidth: 560, background: 'var(--bg1)', border: '1px solid var(--b0)', borderRadius: 14, overflow: 'hidden', boxShadow: '0 24px 64px rgba(0,0,0,.5)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Input */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--b1)' }}>
+          <IconSearch size={16} color="var(--t2)" />
+          <input
+            autoFocus
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Search tasks…"
+            style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--t0)', fontSize: 15 }}
+          />
+          {q && <button onClick={() => setQ('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex' }}><IconX size={14} /></button>}
+        </div>
+
+        {/* Results */}
+        <div style={{ maxHeight: 360, overflowY: 'auto', padding: '8px 0' }}>
+          {debouncedQ.length >= 2 && (results?.length ?? 0) === 0 && (
+            <p style={{ padding: '16px 20px', color: 'var(--t2)', fontSize: 13 }}>No tasks found for "{debouncedQ}"</p>
+          )}
+
+          {/* TASKS section */}
+          {results && results.length > 0 && (
+            <>
+              {filteredProjects.length > 0 && (
+                <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--t3)', padding: '4px 16px 2px', letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>Tasks</p>
+              )}
+              {results.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { openTask(t.id); closeSearch(); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--b2)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
+                      {t.title}
+                    </p>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+                      {t.project && <span style={{ fontSize: 11, color: 'var(--t2)' }}>{t.project.name}</span>}
+                      {t.dueDate && <span style={{ fontSize: 11, color: isOverdue(t.dueDate) ? 'var(--p1c)' : 'var(--t3)' }}>{formatDueDate(t.dueDate)}</span>}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </>
+          )}
+
+          {/* G-01: PROJECTS section */}
+          {filteredProjects.length > 0 && (
+            <>
+              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--t3)', padding: '4px 16px 2px', letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>Projects</p>
+              {filteredProjects.map(p => (
+                <button
+                  key={p.id}
+                  onClick={() => { navigate(`/projects/${p.id}`); closeSearch(); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--b2)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                >
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: p.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500 }}>{p.name}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          {!debouncedQ && (
+            <p style={{ padding: '16px 20px', color: 'var(--t3)', fontSize: 12 }}>Type to search tasks…</p>
+          )}
+        </div>
+        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--b1)', display: 'flex', gap: 12 }}>
+          <span style={{ fontSize: 11, color: 'var(--t3)' }}>↵ open</span>
+          <span style={{ fontSize: 11, color: 'var(--t3)' }}>Esc close</span>
+        </div>
+      </div>
+    </div>
+  );
+}
