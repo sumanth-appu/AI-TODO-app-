@@ -13,6 +13,22 @@ function errText(err: unknown): { content: [{ type: 'text'; text: string }]; isE
 
 export function registerTools(server: McpServer): void {
 
+  // N-06: complete_task
+  server.tool(
+    'complete_task',
+    'Mark a task as completed or incomplete. Returns the updated task.',
+    {
+      id:        z.number().int().positive(),
+      completed: z.boolean().default(true),
+    },
+    async ({ id, completed }) => {
+      try {
+        const { data } = await apiClient.patch<{ data: unknown }>(`/tasks/${id}/complete`, { completed });
+        return text(data.data);
+      } catch (err) { return errText(err); }
+    },
+  );
+
   // N-05: update_task
   server.tool(
     'update_task',
