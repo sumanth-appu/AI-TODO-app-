@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { tasksApi } from '@/api/tasks';
 import { IconX, IconTrash, IconFlag, IconCalendar, IconRepeat } from '@tabler/icons-react';
 import { useUiStore } from '@/store/uiStore';
-import { useTask, useUpdateTask, useDeleteTask, useCompleteTask } from '@/hooks/useTasks';
+import { useTask, useUpdateTask, useDeleteTask, useCompleteTask, useCreateTask, taskKeys } from '@/hooks/useTasks';
 import { useLabels } from '@/hooks/useLabels';
 import { useToast } from '@/components/ui/ToastContainer';
 import { formatDueDate, isOverdue } from '@/lib/dateUtils';
@@ -13,16 +15,28 @@ const P_COLORS: Record<Priority, string> = {
 const P_LABELS: Record<Priority, string> = { P1: 'Urgent', P2: 'High', P3: 'Medium', NONE: 'None' };
 
 export function TaskDetailPanel({ taskId }: { taskId: number }) {
+  const qc = useQueryClient();
   const { closeTask } = useUiStore();
   const { data: task, isLoading } = useTask(taskId);
   const { data: allLabels } = useLabels();
-  const updateTask  = useUpdateTask();
-  const deleteTask  = useDeleteTask();
+  const updateTask   = useUpdateTask();
+  const deleteTask   = useDeleteTask();
   const completeTask = useCompleteTask();
+  const createTask   = useCreateTask();
+  const subtaskToggle = useMutation({
+    mutationFn: ({ id, completed }: { id: number; completed: boolean }) =>
+      tasksApi.complete(id, completed),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: taskKeys.detail(taskId) });
+      qc.invalidateQueries({ queryKey: taskKeys.all });
+    },
+  });
   const { showToast } = useToast();
   const [editTitle, setEditTitle] = useState<string | null>(null);
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [labelPickerOpen, setLabelPickerOpen] = useState(false);
+  const [addingSubtask, setAddingSubtask] = useState(false);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
 
   const isOpen = taskId !== null;
 
@@ -31,6 +45,13 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
       await updateTask.mutateAsync({ id: task.id, input: { title: editTitle } });
     }
     setEditTitle(null);
+  };
+
+  const handleAddSubtask = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || !newSubtaskTitle.trim()) return;
+    await createTask.mutateAsync({ title: newSubtaskTitle.trim(), parentId: taskId });
+    setNewSubtaskTitle('');
+    setAddingSubtask(false);
   };
 
   const handleLabelToggle = async (labelId: number) => {
@@ -211,21 +232,44 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
             </div>
 
             {/* Subtasks */}
-            {task.subtasks.length > 0 && (
-              <div style={{ marginTop: 20 }}>
-                <p style={{ fontSize: 12, color: 'var(--t2)', marginBottom: 8 }}>
-                  Subtasks ({task.subtasks.filter(s => s.completed).length}/{task.subtasks.length})
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {task.subtasks.map(s => (
-                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 6 }}>
-                      <input type="checkbox" checked={s.completed} readOnly style={{ cursor: 'pointer', accentColor: 'var(--accent)' }} />
-                      <span style={{ fontSize: 12, color: s.completed ? 'var(--t3)' : 'var(--t1)', textDecoration: s.completed ? 'line-through' : 'none' }}>{s.title}</span>
-                    </div>
-                  ))}
-                </div>
+            <div style={{ marginTop: 20 }}>
+              <p style={{ fontSize: 12, color: 'var(--t2)', marginBottom: 8 }}>
+                Sub-tasks{task.subtasks.length > 0 ? ` (${task.subtasks.filter(s => s.completed).length}/${task.subtasks.length})` : ''}
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {task.subtasks.map(s => (
+                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={s.completed}
+                      onChange={() => subtaskToggle.mutate({ id: s.id, completed: !s.completed })}
+                      style={{ cursor: 'pointer', accentColor: 'var(--accent)', flexShrink: 0 }}
+                    />
+                    <span style={{ fontSize: 12, color: s.completed ? 'var(--t3)' : 'var(--t1)', textDecoration: s.completed ? 'line-through' : 'none' }}>
+                      {s.title}
+                    </span>
+                  </div>
+                ))}
+                {addingSubtask ? (
+                  <input
+                    autoFocus
+                    value={newSubtaskTitle}
+                    onChange={e => setNewSubtaskTitle(e.target.value)}
+                    onKeyDown={handleAddSubtask}
+                    onBlur={() => { if (!newSubtaskTitle.trim()) setAddingSubtask(false); }}
+                    placeholder="Sub-task title…"
+                    style={{ width: '100%', background: 'var(--bg2)', border: '1px solid var(--accent)', borderRadius: 6, padding: '6px 8px', color: 'var(--t0)', fontSize: 12, outline: 'none', boxSizing: 'border-box' }}
+                  />
+                ) : (
+                  <button
+                    onClick={() => setAddingSubtask(true)}
+                    style={{ fontSize: 12, color: 'var(--t2)', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: '4px 0' }}
+                  >
+                    + Add sub-task
+                  </button>
+                )}
               </div>
-            )}
+            </div>
           </>
         )}
       </div>
