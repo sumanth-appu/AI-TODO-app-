@@ -19,6 +19,7 @@ export function SearchOverlay() {
   const { searchOpen, closeSearch, openTask } = useUiStore();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const debouncedQ = useDebounce(q, 300);
 
   const { data: results }          = useTasks({ q: debouncedQ || undefined });
@@ -26,6 +27,11 @@ export function SearchOverlay() {
   const filteredProjects = debouncedQ.length >= 2
     ? allProjects.filter(p => p.name.toLowerCase().includes(debouncedQ.toLowerCase()))
     : [];
+
+  const taskCount    = results?.length ?? 0;
+  const totalResults = taskCount + filteredProjects.length;
+
+  useEffect(() => { setHighlightedIndex(-1); }, [debouncedQ]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -39,6 +45,25 @@ export function SearchOverlay() {
   useEffect(() => { if (!searchOpen) setQ(''); }, [searchOpen]);
 
   if (!searchOpen) return null;
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIndex(i => Math.min(i + 1, totalResults - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex(i => Math.max(i - 1, -1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (highlightedIndex >= 0 && highlightedIndex < taskCount && results) {
+        openTask(results[highlightedIndex].id);
+        closeSearch();
+      } else if (highlightedIndex >= taskCount && filteredProjects.length > 0) {
+        navigate(`/projects/${filteredProjects[highlightedIndex - taskCount].id}`);
+        closeSearch();
+      }
+    }
+  };
 
   return (
     <div
@@ -56,6 +81,7 @@ export function SearchOverlay() {
             autoFocus
             value={q}
             onChange={e => setQ(e.target.value)}
+            onKeyDown={handleInputKeyDown}
             placeholder="Search tasks…"
             style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--t0)', fontSize: 15 }}
           />
@@ -74,13 +100,13 @@ export function SearchOverlay() {
               {filteredProjects.length > 0 && (
                 <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--t3)', padding: '4px 16px 2px', letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>Tasks</p>
               )}
-              {results.map(t => (
+              {results.map((t, idx) => (
                 <button
                   key={t.id}
                   onClick={() => { openTask(t.id); closeSearch(); }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: idx === highlightedIndex ? 'var(--b2)' : 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--b2)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                  onMouseLeave={e => (e.currentTarget.style.background = idx === highlightedIndex ? 'var(--b2)' : 'none')}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
@@ -100,18 +126,21 @@ export function SearchOverlay() {
           {filteredProjects.length > 0 && (
             <>
               <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--t3)', padding: '4px 16px 2px', letterSpacing: '.08em', textTransform: 'uppercase', margin: 0 }}>Projects</p>
-              {filteredProjects.map(p => (
+              {filteredProjects.map((p, projIdx) => {
+                const globalIdx = taskCount + projIdx;
+                return (
                 <button
                   key={p.id}
                   onClick={() => { navigate(`/projects/${p.id}`); closeSearch(); }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 16px', background: globalIdx === highlightedIndex ? 'var(--b2)' : 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--b2)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                  onMouseLeave={e => (e.currentTarget.style.background = globalIdx === highlightedIndex ? 'var(--b2)' : 'none')}
                 >
                   <span style={{ width: 10, height: 10, borderRadius: '50%', background: p.color, flexShrink: 0 }} />
                   <span style={{ fontSize: 13, color: 'var(--t0)', fontWeight: 500 }}>{p.name}</span>
                 </button>
-              ))}
+                );
+              })}
             </>
           )}
 
