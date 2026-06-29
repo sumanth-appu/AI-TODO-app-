@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import { IconX, IconTrash, IconFlag, IconCalendar, IconRepeat } from '@tabler/icons-react';
+import { useUiStore } from '@/store/uiStore';
+import { useTask, useUpdateTask, useDeleteTask, useCompleteTask } from '@/hooks/useTasks';
+import { useToast } from '@/components/ui/ToastContainer';
+import { formatDueDate, isOverdue } from '@/lib/dateUtils';
+import type { Priority, Recurring } from '@/types';
+
+const P_COLORS: Record<Priority, string> = {
+  P1: 'var(--p1c)', P2: 'var(--p2c)', P3: 'var(--p3c)', NONE: 'var(--t3)',
+};
+const P_LABELS: Record<Priority, string> = { P1: 'Urgent', P2: 'High', P3: 'Medium', NONE: 'None' };
+
+export function TaskDetailPanel({ taskId }: { taskId: number }) {
+  const { closeTask } = useUiStore();
+  const { data: task, isLoading } = useTask(taskId);
+  const updateTask  = useUpdateTask();
+  const deleteTask  = useDeleteTask();
+  const completeTask = useCompleteTask();
+  const { showToast } = useToast();
+  const [editTitle, setEditTitle] = useState<string | null>(null);
+  const [recurringOpen, setRecurringOpen] = useState(false);
+
+  const isOpen = taskId !== null;
+
+  const handleTitleBlur = async () => {
+    if (editTitle !== null && task && editTitle !== task.title) {
+      await updateTask.mutateAsync({ id: task.id, input: { title: editTitle } });
+    }
+    setEditTitle(null);
+  };
+
+  const handleRecurring = async (val: Recurring | null) => {
+    if (!task) return;
+    setRecurringOpen(false);
+    await updateTask.mutateAsync({ id: task.id, input: { recurring: val } });
+  };
+
+  const handleDelete = async () => {
+    if (!task) return;
+    closeTask();
+    await deleteTask.mutateAsync(task.id);
+    showToast('Task deleted', 'info');
+  };
+
+  return (
+    <aside className={`detail-panel${isOpen ? ' open' : ''}`}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--b1)' }}>
+        <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--t1)' }}>Task Details</span>
+        <button onClick={closeTask} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex', padding: 4, borderRadius: 6 }}>
+          <IconX size={16} />
+        </button>
+      </div>
+
+      <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        {isLoading && <p style={{ color: 'var(--t2)', fontSize: 13 }}>Loading…</p>}
+        {task && (
+          <>
+            {/* Title */}
+            {editTitle !== null ? (
+              <input
+                autoFocus
+                value={editTitle}
+                onChange={e => setEditTitle(e.target.value)}
+                onBlur={handleTitleBlur}
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditTitle(null); }}
+                style={{ width: '100%', background: 'var(--bg2)', border: '1px solid var(--accent)', borderRadius: 8, padding: '8px 10px', color: 'var(--t0)', fontSize: 16, fontWeight: 600, outline: 'none' }}
+              />
+            ) : (
+              <h2
+                onClick={() => setEditTitle(task.title)}
+                style={{ fontSize: 16, fontWeight: 600, color: 'var(--t0)', cursor: 'text', padding: '4px 0', lineHeight: 1.4, textDecoration: task.completed ? 'line-through' : 'none' }}
+              >
+                {task.title}
+              </h2>
+            )}
+
+            {/* Meta */}
+            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {/* Priority */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <IconFlag size={14} color="var(--t2)" />
+                <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Priority</span>
+                <span style={{ fontSize: 12, color: P_COLORS[task.priority], fontWeight: 600 }}>
+                  {P_LABELS[task.priority]}
+                </span>
+              </div>
+
+              {/* Due date */}
+              {task.dueDate && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <IconCalendar size={14} color="var(--t2)" />
+                  <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Due</span>
+                  <span style={{ fontSize: 12, color: isOverdue(task.dueDate) ? 'var(--p1c)' : 'var(--t0)' }}>
+                    {formatDueDate(task.dueDate)}
+                  </span>
+                </div>
+              )}
+
+              {/* Project */}
+              {task.project && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 14, height: 14, borderRadius: '50%', background: task.project.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Project</span>
+                  <span style={{ fontSize: 12, color: 'var(--t0)' }}>{task.project.name}</span>
+                </div>
+              )}
+
+              {/* Status */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ width: 14, height: 14, flexShrink: 0 }} />
+                <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Status</span>
+                <span style={{ fontSize: 12, color: 'var(--accent2)', fontWeight: 600, background: 'var(--b1)', padding: '2px 8px', borderRadius: 20 }}>
+                  {task.status.replace('_', ' ')}
+                </span>
+              </div>
+
+              {/* Recurring */}
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <IconRepeat size={14} color="var(--t2)" />
+                <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Recurring</span>
+                <button
+                  onClick={() => setRecurringOpen(o => !o)}
+                  style={{ fontSize: 12, color: 'var(--t1)', background: 'var(--b1)', border: 'none', borderRadius: 6, padding: '3px 8px', cursor: 'pointer' }}
+                >
+                  {task.recurring
+                    ? task.recurring.charAt(0) + task.recurring.slice(1).toLowerCase()
+                    : 'None'}
+                </button>
+                {recurringOpen && (
+                  <div style={{ position: 'absolute', left: 84, top: 28, zIndex: 100, background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 8, padding: 4, minWidth: 120, boxShadow: '0 8px 24px rgba(0,0,0,.4)' }}>
+                    {([null, 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as (Recurring | null)[]).map(v => (
+                      <button
+                        key={v ?? 'none'}
+                        onClick={() => handleRecurring(v)}
+                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', background: task.recurring === v ? 'var(--b1)' : 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--t0)', borderRadius: 6 }}
+                      >
+                        {v === null ? 'None' : v.charAt(0) + v.slice(1).toLowerCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Labels */}
+              {task.labels.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ width: 14 }} />
+                  <span style={{ fontSize: 12, color: 'var(--t2)', width: 70 }}>Labels</span>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    {task.labels.map(l => (
+                      <span key={l.id} style={{ fontSize: 11, color: l.color, background: `${l.color}22`, padding: '2px 7px', borderRadius: 20 }}>{l.name}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Description */}
+            <div style={{ marginTop: 20 }}>
+              <p style={{ fontSize: 12, color: 'var(--t2)', marginBottom: 6 }}>Description</p>
+              <p style={{ fontSize: 13, color: task.description ? 'var(--t1)' : 'var(--t3)', lineHeight: 1.6, minHeight: 40 }}>
+                {task.description ?? 'No description'}
+              </p>
+            </div>
+
+            {/* Subtasks */}
+            {task.subtasks.length > 0 && (
+              <div style={{ marginTop: 20 }}>
+                <p style={{ fontSize: 12, color: 'var(--t2)', marginBottom: 8 }}>
+                  Subtasks ({task.subtasks.filter(s => s.completed).length}/{task.subtasks.length})
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {task.subtasks.map(s => (
+                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 6 }}>
+                      <input type="checkbox" checked={s.completed} readOnly style={{ cursor: 'pointer', accentColor: 'var(--accent)' }} />
+                      <span style={{ fontSize: 12, color: s.completed ? 'var(--t3)' : 'var(--t1)', textDecoration: s.completed ? 'line-through' : 'none' }}>{s.title}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Footer actions */}
+      {task && (
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--b1)', display: 'flex', gap: 8 }}>
+          <button
+            onClick={() => completeTask.mutate({ id: task.id, completed: !task.completed })}
+            style={{ flex: 1, background: task.completed ? 'var(--bg3)' : 'var(--accent)', border: 'none', borderRadius: 8, padding: '8px 0', cursor: 'pointer', color: '#fff', fontSize: 12, fontWeight: 600 }}
+          >
+            {task.completed ? 'Mark Incomplete' : 'Mark Complete'}
+          </button>
+          <button
+            onClick={handleDelete}
+            style={{ background: 'var(--p1bg)', border: '1px solid var(--p1b)', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: 'var(--p1c)', display: 'flex', alignItems: 'center' }}
+          >
+            <IconTrash size={14} />
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
