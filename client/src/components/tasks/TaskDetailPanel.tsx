@@ -6,7 +6,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useTask, useUpdateTask, useDeleteTask, useCompleteTask, useCreateTask, taskKeys } from '@/hooks/useTasks';
 import { useLabels } from '@/hooks/useLabels';
 import { useToast } from '@/components/ui/ToastContainer';
-import { formatDueDate, isOverdue } from '@/lib/dateUtils';
+import { formatDueDate, isOverdue, format } from '@/lib/dateUtils';
 import type { Priority, Recurring } from '@/types';
 
 const P_COLORS: Record<Priority, string> = {
@@ -269,6 +269,13 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Timestamps */}
+            <div style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--b1)' }}>
+              <p style={{ fontSize: 11, color: 'var(--t3)', margin: 0 }}>
+                Created {format(new Date(task.createdAt), 'MMM d')} · Updated {format(new Date(task.updatedAt), 'MMM d')}
+              </p>
             </div>
           </>
         )}
