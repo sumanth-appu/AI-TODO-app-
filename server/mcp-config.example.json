@@ -1,0 +1,21 @@
+{
+  "_comment": "Add the 'todo-app' block to your Claude Desktop config file.",
+  "_locations": {
+    "mac":     "~/Library/Application Support/Claude/claude_desktop_config.json",
+    "windows": "%APPDATA%\\Claude\\claude_desktop_config.json"
+  },
+  "mcpServers": {
+    "todo-app": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp/index.ts"],
+      "cwd": "E:\\sumanth\\AI Training by codeeasylabs\\TODO APP\\server",
+      "env": {
+        "DATABASE_URL": "postgresql://postgres:password@localhost:5432/todoapp",
+        "JWT_ACCESS_SECRET": "your_jwt_access_secret_here",
+        "JWT_REFRESH_SECRET": "your_jwt_refresh_secret_here",
+        "MCP_SERVICE_TOKEN": "your_generated_service_token_here",
+        "API_URL": "http://localhost:3001/api"
+      }
+    }
+  }
+}
