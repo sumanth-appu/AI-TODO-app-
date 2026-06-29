@@ -20,13 +20,14 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 interface Props {
-  projectId?: number;
-  status?:    TaskStatus;
-  onCancel?:  () => void;
+  projectId?:   number;
+  status?:      TaskStatus;
+  onCancel?:    () => void;
+  defaultOpen?: boolean;
 }
 
-export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) {
-  const [open, setOpen]                       = useState(false);
+export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOpen = false }: Props) {
+  const [open, setOpen]                       = useState(defaultOpen);
   const [datePanelOpen,    setDatePanelOpen]   = useState(false);
   const [projectPanelOpen, setProjectPanelOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>(projectId);
