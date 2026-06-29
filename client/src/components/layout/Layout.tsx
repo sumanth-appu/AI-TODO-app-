@@ -5,11 +5,13 @@ import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { TaskDetailPanel } from '@/components/tasks/TaskDetailPanel';
 import { SearchOverlay } from '@/components/ui/SearchOverlay';
+import { KbdShortcutsModal } from '@/components/ui/KbdShortcutsModal';
 import { AddTaskForm } from '@/components/tasks/AddTaskForm';
 
 export function Layout() {
   const { sidebarOpen, closeSidebar, openTaskId, openSearch } = useUiStore();
   const [addTaskOpen, setAddTaskOpen] = useState(false);
+  const [kbdOpen, setKbdOpen] = useState(false);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -32,6 +34,15 @@ export function Layout() {
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
   }, [openSearch]);
+
+  // K-04: Ctrl+/ toggles keyboard shortcuts modal
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); setKbdOpen(v => !v); }
+    };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, []);
 
   return (
     <div className="app-shell">
@@ -56,6 +67,8 @@ export function Layout() {
       </div>
 
       <SearchOverlay />
+
+      {kbdOpen && <KbdShortcutsModal onClose={() => setKbdOpen(false)} />}
 
       {/* D-07: Global Q shortcut — floating add task form */}
       {addTaskOpen && (
