@@ -37,7 +37,7 @@ export function Login() {
         </div>
 
         <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--t0)', marginBottom: 6 }}>Welcome back</h1>
-        <p style={{ fontSize: 13, color: 'var(--t2)', marginBottom: 24 }}>Sign in to continue</p>
+        <p style={{ fontSize: 13, color: 'var(--t1)', marginBottom: 24 }}>Sign in to continue</p>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
@@ -59,7 +59,7 @@ export function Login() {
                 type="button"
                 onClick={() => setShowPassword(s => !s)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex', padding: 2 }}
+                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4, minWidth: 24, minHeight: 24 }}
               >
                 {showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}
               </button>
@@ -83,7 +83,7 @@ export function Login() {
           </button>
         </form>
 
-        <p style={{ marginTop: 20, fontSize: 13, color: 'var(--t2)', textAlign: 'center' }}>
+        <p style={{ marginTop: 20, fontSize: 13, color: 'var(--t1)', textAlign: 'center' }}>
           No account?{' '}
           <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}>
             Create one
