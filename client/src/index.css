@@ -71,7 +71,6 @@ html {
   font-family: 'Inter', system-ui, sans-serif;
   background: var(--bg);
   color: var(--t0);
-  transition: background .2s, color .2s;
   height: 100%;
 }
 
@@ -102,11 +101,10 @@ body { height: 100%; }
   border-right: 1px solid var(--b1);
   display: flex;
   flex-direction: column;
-  transition: width .25s cubic-bezier(.4,0,.2,1), transform .25s cubic-bezier(.4,0,.2,1);
   overflow: hidden;
 }
 .sidebar.collapsed { width: var(--sb-col); }
-.sidebar-label { transition: opacity .15s, max-width .25s; white-space: nowrap; overflow: hidden; max-width: 180px; }
+.sidebar-label { white-space: nowrap; overflow: hidden; max-width: 180px; }
 .sidebar.collapsed .sidebar-label { opacity: 0; max-width: 0; }
 
 /* ── Detail panel ─────────────────────────────────────────────────────────── */
@@ -118,7 +116,6 @@ body { height: 100%; }
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
-  transition: transform .25s cubic-bezier(.4,0,.2,1), width .25s;
   overflow: hidden;
 }
 .detail-panel.open { transform: translateX(0); }
@@ -164,9 +161,17 @@ body { height: 100%; }
   .toast-stack     { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(58px + 10px); align-items: center; }
 }
 
-/* ── Animations ───────────────────────────────────────────────────────────── */
-@keyframes spin      { to { transform: rotate(360deg); } }
-@keyframes slideUp   { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-@keyframes ckPop       { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
-@keyframes taskDelete  { to { transform: translateY(-8px); opacity: 0; } }
-@keyframes expandForm  { from { max-height: 0; opacity: 0; } to { max-height: 400px; opacity: 1; } }
+/* ── Animations (guarded: only when motion is not reduced) ────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html { transition: background .2s, color .2s; }
+
+  .sidebar        { transition: width .25s cubic-bezier(.4,0,.2,1), transform .25s cubic-bezier(.4,0,.2,1); }
+  .sidebar-label  { transition: opacity .15s, max-width .25s; }
+  .detail-panel   { transition: transform .25s cubic-bezier(.4,0,.2,1), width .25s; }
+
+  @keyframes spin        { to { transform: rotate(360deg); } }
+  @keyframes slideUp     { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes ckPop       { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+  @keyframes taskDelete  { to { transform: translateY(-8px); opacity: 0; } }
+  @keyframes expandForm  { from { max-height: 0; opacity: 0; } to { max-height: 400px; opacity: 1; } }
+}
