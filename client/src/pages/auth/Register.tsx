@@ -18,9 +18,12 @@ export function Register() {
   const navigate  = useNavigate();
   const register_ = useRegister();
   const [showPassword, setShowPassword] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
+
+  const pwValue = watch('password') ?? '';
+  const pwStrength = strengthScore(pwValue);
 
   const onSubmit = async ({ name, email, password }: FormValues) => {
     await register_.mutateAsync({ name, email, password });
@@ -72,6 +75,18 @@ export function Register() {
                 {showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}
               </button>
             </div>
+            {pwValue.length > 0 && (
+              <div style={{ marginTop: 6 }}>
+                <div style={{ display: 'flex', gap: 4, marginBottom: 4 }}>
+                  {STRENGTH_LEVELS.map((lvl, i) => (
+                    <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= pwStrength ? lvl.color : 'var(--b0)', transition: 'background 0.2s' }} />
+                  ))}
+                </div>
+                <span style={{ fontSize: 10, color: STRENGTH_LEVELS[pwStrength].color, fontWeight: 600 }}>
+                  {STRENGTH_LEVELS[pwStrength].label}
+                </span>
+              </div>
+            )}
             {errors.password && <p style={errorStyle}>{errors.password.message}</p>}
           </div>
 
@@ -93,6 +108,21 @@ export function Register() {
       </div>
     </div>
   );
+}
+
+const STRENGTH_LEVELS = [
+  { label: 'Weak',   color: '#EF4444' },
+  { label: 'Fair',   color: '#F59E0B' },
+  { label: 'Good',   color: '#3B82F6' },
+  { label: 'Strong', color: '#22C55E' },
+] as const;
+
+function strengthScore(p: string): 0 | 1 | 2 | 3 {
+  if (!p || p.length < 6) return 0;
+  const types = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(r => r.test(p)).length;
+  if (p.length < 8 || types < 2) return 1;
+  if (p.length < 12 || types < 3) return 2;
+  return 3;
 }
 
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--t1)', marginBottom: 5 };
