@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { useCreateTask } from '@/hooks/useTasks';
+import { useProjects } from '@/hooks/useProjects';
 import { useToast } from '@/components/ui/ToastContainer';
 import { PriorityPicker } from '@/components/ui/PriorityPicker';
 import type { TaskStatus } from '@/types';
@@ -24,11 +25,15 @@ interface Props {
 }
 
 export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) {
-  const [open, setOpen]               = useState(false);
-  const [datePanelOpen, setDatePanelOpen] = useState(false);
-  const dateRef                       = useRef<HTMLDivElement>(null);
-  const createTask                    = useCreateTask();
-  const { showToast }                 = useToast();
+  const [open, setOpen]                       = useState(false);
+  const [datePanelOpen,    setDatePanelOpen]   = useState(false);
+  const [projectPanelOpen, setProjectPanelOpen] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>(projectId);
+  const dateRef    = useRef<HTMLDivElement>(null);
+  const projectRef = useRef<HTMLDivElement>(null);
+  const createTask             = useCreateTask();
+  const { data: projects = [] } = useProjects();
+  const { showToast }          = useToast();
 
   useEffect(() => {
     if (!datePanelOpen) return;
@@ -38,6 +43,15 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, [datePanelOpen]);
+
+  useEffect(() => {
+    if (!projectPanelOpen) return;
+    const h = (e: MouseEvent) => {
+      if (!projectRef.current?.contains(e.target as Node)) setProjectPanelOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [projectPanelOpen]);
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -49,9 +63,10 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
 
   const onSubmit = async (values: FormValues) => {
     try {
-      await createTask.mutateAsync({ ...values, projectId, status });
+      await createTask.mutateAsync({ ...values, projectId: selectedProjectId, status });
       showToast('Task created', 'success');
       reset();
+      setSelectedProjectId(projectId);
       setOpen(false);
       onCancel?.();
     } catch {
@@ -146,10 +161,42 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
         {/* D-03: Priority chip */}
         <PriorityPicker value={priority} onChange={p => setValue('priority', p)} />
 
+        {/* D-04: Project chip */}
+        <div ref={projectRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setProjectPanelOpen(o => !o)}
+            style={chipStyle(!!selectedProjectId)}
+          >
+            📁 {projects.find(p => p.id === selectedProjectId)?.name ?? 'Project'}
+          </button>
+          {projectPanelOpen && (
+            <div style={popoverStyle} onMouseDown={e => e.stopPropagation()}>
+              {projects.length === 0 && (
+                <p style={{ fontSize: 12, color: 'var(--t3)', padding: '6px 10px', margin: 0 }}>No projects</p>
+              )}
+              {projects.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => { setSelectedProjectId(p.id === selectedProjectId ? undefined : p.id); setProjectPanelOpen(false); }}
+                  style={menuItemStyle}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--b1)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                >
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: p.color, flexShrink: 0 }} />
+                  <span style={{ flex: 1, fontSize: 13, color: 'var(--t0)' }}>{p.name}</span>
+                  {selectedProjectId === p.id && <span style={{ fontSize: 13, color: 'var(--accent)' }}>✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button
             type="button"
-            onClick={() => { reset(); setOpen(false); onCancel?.(); }}
+            onClick={() => { reset(); setSelectedProjectId(projectId); setOpen(false); onCancel?.(); }}
             style={{ background: 'none', border: '1px solid var(--b1)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', color: 'var(--t2)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}
           >
             <IconX size={12} /> Cancel
