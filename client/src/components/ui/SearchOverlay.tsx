@@ -148,10 +148,12 @@ export function SearchOverlay() {
             <p style={{ padding: '16px 20px', color: 'var(--t3)', fontSize: 12 }}>Type to search tasks…</p>
           )}
         </div>
-        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--b1)', display: 'flex', gap: 12 }}>
-          <span style={{ fontSize: 11, color: 'var(--t3)' }}>↵ open</span>
-          <span style={{ fontSize: 11, color: 'var(--t3)' }}>Esc close</span>
-        </div>
+        {/* G-03: Hint bar — visible when results are present */}
+        {totalResults > 0 && (
+          <div style={{ padding: '8px 16px', borderTop: '1px solid var(--b1)' }}>
+            <span style={{ fontSize: 11, color: 'var(--t2)' }}>↑↓ Navigate · Enter Select · Esc Close</span>
+          </div>
+        )}
       </div>
     </div>
   );
