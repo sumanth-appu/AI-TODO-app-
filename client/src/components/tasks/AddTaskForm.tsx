@@ -98,6 +98,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
   if (!open) {
     return (
       <button
+        className="add-btn"
         onClick={() => setOpen(true)}
         style={{
           display: 'flex', alignItems: 'center', gap: 8, width: '100%',
@@ -108,7 +109,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
         onMouseEnter={e => { e.currentTarget.style.background = 'var(--b2)'; e.currentTarget.style.borderColor = 'var(--accent)'; }}
         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--b0)'; }}
       >
-        <IconPlus size={14} color="var(--accent)" /> Add task
+        <IconPlus size={14} color="var(--accent)" /> <span>Add task</span>
       </button>
     );
   }

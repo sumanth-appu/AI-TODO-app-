@@ -152,8 +152,9 @@ body { height: 100%; }
 
 
 @media (max-width: 640px) {
-  .detail-panel { width: 100vw; }
-  .kanban-col   { min-width: 210px; width: 210px; }
+  .detail-panel    { width: 100vw; }
+  .kanban-col      { min-width: 210px; width: 210px; }
+  .add-btn span    { display: none; }
 }
 
 /* ── Animations ───────────────────────────────────────────────────────────── */
