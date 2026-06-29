@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { IconPlus, IconX, IconFlag } from '@tabler/icons-react';
+import { IconPlus, IconX } from '@tabler/icons-react';
 import { useCreateTask } from '@/hooks/useTasks';
 import { useToast } from '@/components/ui/ToastContainer';
-import type { Priority, TaskStatus } from '@/types';
+import { PriorityPicker } from '@/components/ui/PriorityPicker';
+import type { TaskStatus } from '@/types';
 
 const schema = z.object({
   title:       z.string().min(1, 'Title required'),
@@ -15,10 +16,6 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
-
-const PRIORITY_COLORS: Record<Priority, string> = {
-  P1: 'var(--p1c)', P2: 'var(--p2c)', P3: 'var(--p3c)', NONE: 'var(--t3)',
-};
 
 interface Props {
   projectId?: number;
@@ -146,25 +143,8 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel }: Props) 
           )}
         </div>
 
-        {/* Priority selector */}
-        <div style={{ display: 'flex', gap: 4 }}>
-          {(['P1','P2','P3','NONE'] as Priority[]).map(p => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setValue('priority', p)}
-              style={{
-                background: priority === p ? 'var(--b1)' : 'transparent',
-                border: `1px solid ${priority === p ? PRIORITY_COLORS[p] : 'var(--b1)'}`,
-                borderRadius: 5, padding: '3px 7px', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 3,
-              }}
-            >
-              <IconFlag size={11} color={PRIORITY_COLORS[p]} />
-              {p !== 'NONE' && <span style={{ fontSize: 10, color: PRIORITY_COLORS[p], fontWeight: 700 }}>{p}</span>}
-            </button>
-          ))}
-        </div>
+        {/* D-03: Priority chip */}
+        <PriorityPicker value={priority} onChange={p => setValue('priority', p)} />
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button
