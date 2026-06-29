@@ -9,7 +9,7 @@ import {
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useProjects, useCreateProject, useUpdateProject, useDeleteProject } from '@/hooks/useProjects';
-import { useLabels } from '@/hooks/useLabels';
+import { useLabels, useCreateLabel } from '@/hooks/useLabels';
 import { useLogout } from '@/hooks/useAuth';
 import { useTasks } from '@/hooks/useTasks';
 
@@ -23,6 +23,7 @@ export function Sidebar() {
   const createProject = useCreateProject();
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
+  const createLabel   = useCreateLabel();
   const logout = useLogout();
   const navigate = useNavigate();
 
@@ -55,11 +56,18 @@ export function Sidebar() {
   // B-06: labels collapsible
   const [labelsCollapsed, setLabelsCollapsed] = useState(false);
 
+  // L-01: add label form
+  const [addingLabel,    setAddingLabel]   = useState(false);
+  const [newLabelName,   setNewLabelName]  = useState('');
+  const [newLabelColor,  setNewLabelColor] = useState(PROJECT_COLORS[0]);
+  const labelInputRef = useRef<HTMLInputElement>(null);
+
   // B-02: user initials
   const initials = user?.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) ?? '?';
 
   useEffect(() => { if (addingProject) inputRef.current?.focus(); }, [addingProject]);
   useEffect(() => { if (renamingId !== null) renameRef.current?.focus(); }, [renamingId]);
+  useEffect(() => { if (addingLabel) labelInputRef.current?.focus(); }, [addingLabel]);
 
   // B-03: close avatar on outside click
   useEffect(() => {
@@ -92,11 +100,12 @@ export function Sidebar() {
       setDeleteConfirmId(null);
       setColorPickerId(null);
       if (addingProject) cancelAdd();
+      if (addingLabel) cancelAddLabel();
       if (renamingId !== null) { renameCanceled.current = true; setRenamingId(null); }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [addingProject, renamingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [addingProject, addingLabel, renamingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── handlers ──
 
@@ -114,6 +123,17 @@ export function Sidebar() {
   };
 
   const cancelAdd = () => { setNewName(''); setSelectedColor(PROJECT_COLORS[0]); setAddingProject(false); };
+
+  const cancelAddLabel = () => { setNewLabelName(''); setNewLabelColor(PROJECT_COLORS[0]); setAddingLabel(false); };
+
+  const handleAddLabel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLabelName.trim()) return;
+    try {
+      await createLabel.mutateAsync({ name: newLabelName.trim(), color: newLabelColor });
+      cancelAddLabel();
+    } catch { /* leave form open for retry */ }
+  };
 
   const handleRename = async (id: number) => {
     if (renameCanceled.current) { renameCanceled.current = false; return; }
@@ -378,6 +398,39 @@ export function Sidebar() {
                     <span className="sidebar-label" style={{ fontSize: 11, color: 'var(--t3)', flexShrink: 0 }}>{label._count?.tasks ?? 0}</span>
                   </NavLink>
                 ))}
+                {/* L-01: + Add label button / inline form */}
+                {!addingLabel && (
+                  <button
+                    onClick={() => setAddingLabel(true)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t3)', fontSize: 12, borderRadius: 6 }}
+                  >
+                    <IconPlus size={12} />
+                    <span className="sidebar-label">Add label</span>
+                  </button>
+                )}
+                {addingLabel && (
+                  <form onSubmit={handleAddLabel} style={{ padding: '2px 12px 8px' }}>
+                    <input
+                      ref={labelInputRef}
+                      value={newLabelName}
+                      onChange={e => setNewLabelName(e.target.value)}
+                      onKeyDown={e => e.key === 'Escape' && cancelAddLabel()}
+                      placeholder="Label name"
+                      style={{ width: '100%', padding: '6px 8px', fontSize: 13, background: 'var(--bg)', border: '1px solid var(--accent)', borderRadius: 6, color: 'var(--t1)', outline: 'none', boxSizing: 'border-box' }}
+                    />
+                    <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                      {PROJECT_COLORS.map(c => (
+                        <button key={c} type="button" onClick={() => setNewLabelColor(c)}
+                          style={{ width: 18, height: 18, borderRadius: '50%', background: c, padding: 0, border: newLabelColor === c ? '2px solid var(--t0)' : '2px solid transparent', cursor: 'pointer', outline: 'none', boxSizing: 'border-box' }}
+                        />
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                      <button type="submit" style={{ flex: 1, background: 'var(--accent)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, padding: '5px 8px', borderRadius: 6 }}>Add</button>
+                      <button type="button" onClick={cancelAddLabel} style={{ flex: 1, background: 'var(--b0)', color: 'var(--t1)', border: 'none', cursor: 'pointer', fontSize: 12, padding: '5px 8px', borderRadius: 6 }}>Cancel</button>
+                    </div>
+                  </form>
+                )}
               </>
             )}
           </div>
