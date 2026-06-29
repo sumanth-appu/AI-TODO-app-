@@ -3,6 +3,7 @@ import { IconDots, IconTrash, IconEdit, IconCircleCheck } from '@tabler/icons-re
 import type { Task, Priority } from '@/types';
 import { formatDueDate, isOverdue, isDueToday } from '@/lib/dateUtils';
 import { useUiStore } from '@/store/uiStore';
+import { useToast } from '@/components/ui/ToastContainer';
 
 const PRIORITY_STYLES: Record<Priority, { color: string; label: string }> = {
   P1:   { color: 'var(--p1c)', label: 'P1' },
@@ -20,6 +21,7 @@ interface Props {
 export function TaskItem({ task, onComplete, onDelete }: Props) {
   const [menu, setMenu] = useState(false);
   const { openTask } = useUiStore();
+  const { showToast } = useToast();
   const overdue = isOverdue(task.dueDate);
   const today   = isDueToday(task.dueDate);
   const p       = PRIORITY_STYLES[task.priority];
@@ -40,7 +42,17 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
     >
       {/* Checkbox */}
       <button
-        onClick={e => { e.stopPropagation(); onComplete(task.id, !task.completed); }}
+        onClick={e => {
+          e.stopPropagation();
+          const completing = !task.completed;
+          onComplete(task.id, completing);
+          if (completing) {
+            showToast('Task completed', 'success', {
+              label: 'Undo',
+              onClick: () => onComplete(task.id, false),
+            });
+          }
+        }}
         aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
         style={{
           width: 18, height: 18, flexShrink: 0, marginTop: 1,
