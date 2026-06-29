@@ -40,7 +40,7 @@ export function Login() {
         <form onSubmit={handleSubmit(onSubmit)} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={labelStyle}>Email</label>
-            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle(!!errors.email)} />
+            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle(!!errors.email)} disabled={login.isPending} />
             {errors.email && <p style={errorStyle}>{errors.email.message}</p>}
           </div>
           <div>
@@ -51,6 +51,7 @@ export function Login() {
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 style={{ ...inputStyle(!!errors.password), paddingRight: 36 }}
+                disabled={login.isPending}
               />
               <button
                 type="button"
@@ -71,7 +72,12 @@ export function Login() {
           )}
 
           <button type="submit" disabled={login.isPending} style={btnStyle}>
-            {login.isPending ? 'Signing in…' : 'Sign in'}
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              {login.isPending && (
+                <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,.35)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+              )}
+              {login.isPending ? 'Signing in…' : 'Sign in'}
+            </span>
           </button>
         </form>
 
