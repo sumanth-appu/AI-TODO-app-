@@ -92,9 +92,21 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
 
   const handleConfirmDelete = async () => {
     if (!task) return;
+    const snapshot = {
+      title:       task.title,
+      description: task.description ?? undefined,
+      dueDate:     task.dueDate ?? undefined,
+      priority:    task.priority,
+      projectId:   task.projectId ?? undefined,
+      status:      task.status,
+      labelIds:    task.labels.map(l => l.id),
+    };
     closeTask();
     await deleteTask.mutateAsync(task.id);
-    showToast('Task deleted', 'info');
+    showToast(`"${snapshot.title}" deleted`, 'info', {
+      label: 'Undo',
+      onClick: () => createTask.mutateAsync(snapshot).catch(() => {}),
+    });
   };
 
   return (
