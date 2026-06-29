@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { tasksApi } from '@/api/tasks';
 import { IconX, IconTrash, IconFlag, IconCalendar, IconRepeat } from '@tabler/icons-react';
@@ -40,6 +40,21 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
   const [deleteState, setDeleteState] = useState<'idle' | 'confirming'>('idle');
 
   const isOpen = taskId !== null;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const inInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+      if (e.key === 'Escape') {
+        if (!inInput) closeTask();
+      } else if (e.key.toLowerCase() === 'e' && !inInput && task) {
+        e.preventDefault();
+        setEditTitle(task.title);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [closeTask, task]);
 
   const handleTitleBlur = async () => {
     if (editTitle !== null && task && editTitle !== task.title) {
