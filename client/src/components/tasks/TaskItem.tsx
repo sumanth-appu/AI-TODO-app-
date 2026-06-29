@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { IconDots, IconTrash, IconEdit, IconCircleCheck } from '@tabler/icons-react';
 import type { Task, Priority } from '@/types';
 import { formatDueDate, isOverdue, isDueToday } from '@/lib/dateUtils';
@@ -23,6 +24,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
   const [checkAnim, setCheckAnim] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { openTask } = useUiStore();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const overdue = isOverdue(task.dueDate);
   const today   = isDueToday(task.dueDate);
@@ -104,11 +106,15 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
             </span>
           )}
 
-          {/* Labels */}
+          {/* Labels — L-04: click navigates to /labels/:id */}
           {task.labels.map(l => (
-            <span key={l.id} style={{ fontSize: 10, color: l.color, background: `${l.color}22`, padding: '1px 5px', borderRadius: 4 }}>
+            <button
+              key={l.id}
+              onClick={e => { e.stopPropagation(); navigate(`/labels/${l.id}`); }}
+              style={{ fontSize: 10, color: l.color, background: `${l.color}22`, padding: '1px 5px', borderRadius: 4, border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+            >
               {l.name}
-            </span>
+            </button>
           ))}
 
           {/* Subtask count */}
