@@ -13,6 +13,35 @@ function errText(err: unknown): { content: [{ type: 'text'; text: string }]; isE
 
 export function registerTools(server: McpServer): void {
 
+  // N-08: list_projects
+  server.tool(
+    'list_projects',
+    'List all projects for the authenticated user, ordered by orderIndex. Includes incomplete task count.',
+    {},
+    async () => {
+      try {
+        const { data } = await apiClient.get<{ data: unknown[] }>('/projects');
+        return text({ count: data.data.length, projects: data.data });
+      } catch (err) { return errText(err); }
+    },
+  );
+
+  // N-08: create_project
+  server.tool(
+    'create_project',
+    'Create a new project with a name and color.',
+    {
+      name:  z.string().min(1).max(100),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Must be a valid hex color e.g. #8B7CF7').optional().default('#8B7CF7'),
+    },
+    async ({ name, color }) => {
+      try {
+        const { data } = await apiClient.post<{ data: unknown }>('/projects', { name, color });
+        return text(data.data);
+      } catch (err) { return errText(err); }
+    },
+  );
+
   // N-07: delete_task
   server.tool(
     'delete_task',
