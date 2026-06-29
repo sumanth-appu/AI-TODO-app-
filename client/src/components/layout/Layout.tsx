@@ -35,6 +35,20 @@ export function Layout() {
     return () => document.removeEventListener('keydown', h);
   }, [openSearch]);
 
+  // K-03: Ctrl+Z / Cmd+Z triggers last undo action
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key !== 'z') return;
+      const tag = (e.target as HTMLElement)?.tagName?.toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
+      e.preventDefault();
+      const action = useUiStore.getState().lastUndoAction;
+      if (action) { action(); useUiStore.getState().setLastUndoAction(null); }
+    };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, []);
+
   // K-04: Ctrl+/ toggles keyboard shortcuts modal
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
