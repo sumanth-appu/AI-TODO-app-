@@ -45,14 +45,14 @@ export function Register() {
           {/* Name */}
           <div>
             <label style={labelStyle}>Full name</label>
-            <input {...register('name')} type="text" placeholder="Jane Smith" style={inputStyle(!!errors.name)} />
+            <input {...register('name')} type="text" placeholder="Jane Smith" style={inputStyle(!!errors.name)} disabled={register_.isPending} />
             {errors.name && <p style={errorStyle}>{errors.name.message}</p>}
           </div>
 
           {/* Email */}
           <div>
             <label style={labelStyle}>Email</label>
-            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle(!!errors.email)} />
+            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle(!!errors.email)} disabled={register_.isPending} />
             {errors.email && <p style={errorStyle}>{errors.email.message}</p>}
           </div>
 
@@ -65,6 +65,7 @@ export function Register() {
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 style={{ ...inputStyle(!!errors.password), paddingRight: 36 }}
+                disabled={register_.isPending}
               />
               <button
                 type="button"
@@ -97,7 +98,12 @@ export function Register() {
           )}
 
           <button type="submit" disabled={register_.isPending} style={btnStyle}>
-            {register_.isPending ? 'Creating account…' : 'Create account'}
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              {register_.isPending && (
+                <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,.35)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+              )}
+              {register_.isPending ? 'Creating account…' : 'Create account'}
+            </span>
           </button>
         </form>
 
