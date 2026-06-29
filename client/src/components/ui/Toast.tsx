@@ -47,9 +47,9 @@ export function Toast({ toast, onRemove }: Props) {
       background: 'var(--bg2)', border: '1px solid var(--b0)',
       borderRadius: 10, padding: '10px 14px', minWidth: 260, maxWidth: 380,
       boxShadow: '0 8px 32px rgba(0,0,0,.35)',
-      transform: visible ? 'translateY(0)' : 'translateY(16px)',
+      transform: visible ? 'translateY(0)' : 'translateY(20px)',
       opacity:   visible ? 1 : 0,
-      transition: 'transform .28s, opacity .28s',
+      transition: 'transform .22s ease-out, opacity .22s ease-out',
     }}>
       <Icon size={16} color={colors[toast.type]} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: 13, color: 'var(--t0)' }}>{toast.message}</span>
