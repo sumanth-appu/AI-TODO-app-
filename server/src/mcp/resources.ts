@@ -41,4 +41,35 @@ export function registerResources(server: McpServer): void {
     },
   );
 
+  // N-10: weekly_overview
+  server.resource(
+    'weekly_overview',
+    'todo://tasks/week',
+    { description: 'Tasks due in the next 7 days, grouped by day' },
+    async (uri) => {
+      const { data } = await apiClient.get<ApiResponse>('/tasks', { params: { upcoming: 'true' } });
+      const tasks = data.data;
+
+      const groups: Record<string, string[]> = {};
+      for (const t of tasks) {
+        const day = t.dueDate ? new Date(t.dueDate).toDateString() : 'No date';
+        if (!groups[day]) groups[day] = [];
+        const prio = t.priority !== 'NONE' ? ` [${t.priority}]` : '';
+        groups[day].push(`  - ${t.title}${prio}`);
+      }
+
+      const sections = Object.entries(groups)
+        .map(([day, items]) => `**${day}**\n${items.join('\n')}`)
+        .join('\n\n');
+
+      return {
+        contents: [{
+          uri: uri.href,
+          text: `# Weekly Overview (${tasks.length} tasks)\n\n${sections || 'No upcoming tasks.'}`,
+          mimeType: 'text/plain',
+        }],
+      };
+    },
+  );
+
 }
