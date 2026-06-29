@@ -105,8 +105,9 @@ export function SearchOverlay() {
 
         {/* Results */}
         <div style={{ maxHeight: 360, overflowY: 'auto', padding: '8px 0' }}>
-          {debouncedQ.length >= 2 && (results?.length ?? 0) === 0 && (
-            <p style={{ padding: '16px 20px', color: 'var(--t2)', fontSize: 13 }}>No tasks found for "{debouncedQ}"</p>
+          {/* G-05: Unified empty state — no tasks AND no projects */}
+          {debouncedQ.length >= 2 && totalResults === 0 && (
+            <p style={{ padding: '16px 20px', color: 'var(--t2)', fontSize: 13 }}>No results for "{debouncedQ}"</p>
           )}
 
           {/* TASKS section */}
