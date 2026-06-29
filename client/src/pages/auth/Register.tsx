@@ -45,14 +45,14 @@ export function Register() {
           {/* Name */}
           <div>
             <label style={labelStyle}>Full name</label>
-            <input {...register('name')} type="text" placeholder="Jane Smith" style={inputStyle} />
+            <input {...register('name')} type="text" placeholder="Jane Smith" style={inputStyle(!!errors.name)} />
             {errors.name && <p style={errorStyle}>{errors.name.message}</p>}
           </div>
 
           {/* Email */}
           <div>
             <label style={labelStyle}>Email</label>
-            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle} />
+            <input {...register('email')} type="email" placeholder="you@example.com" style={inputStyle(!!errors.email)} />
             {errors.email && <p style={errorStyle}>{errors.email.message}</p>}
           </div>
 
@@ -64,7 +64,7 @@ export function Register() {
                 {...register('password')}
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
-                style={{ ...inputStyle, paddingRight: 36 }}
+                style={{ ...inputStyle(!!errors.password), paddingRight: 36 }}
               />
               <button
                 type="button"
@@ -126,6 +126,6 @@ function strengthScore(p: string): 0 | 1 | 2 | 3 {
 }
 
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--t1)', marginBottom: 5 };
-const inputStyle: React.CSSProperties = { width: '100%', background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 8, padding: '9px 12px', color: 'var(--t0)', fontSize: 14, outline: 'none' };
+const inputStyle = (hasError = false): React.CSSProperties => ({ width: '100%', background: 'var(--bg2)', border: `1px solid ${hasError ? '#EF4444' : 'var(--b0)'}`, borderRadius: 8, padding: '9px 12px', color: 'var(--t0)', fontSize: 14, outline: 'none' });
 const errorStyle: React.CSSProperties = { fontSize: 11, color: 'var(--p1c)', marginTop: 4 };
 const btnStyle:   React.CSSProperties = { background: 'linear-gradient(135deg,var(--accent),var(--accent2))', border: 'none', borderRadius: 8, padding: '11px 0', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', marginTop: 4 };
