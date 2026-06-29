@@ -21,6 +21,7 @@ interface Props {
 export function TaskItem({ task, onComplete, onDelete }: Props) {
   const [menu, setMenu] = useState(false);
   const [checkAnim, setCheckAnim] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { openTask } = useUiStore();
   const { showToast } = useToast();
   const overdue = isOverdue(task.dueDate);
@@ -36,7 +37,9 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
         cursor: 'pointer', position: 'relative',
         opacity: task.completed ? .55 : 1,
         transition: 'background .12s, border-color .12s, opacity .15s',
+        animation: deleting ? 'taskDelete 200ms ease-out forwards' : undefined,
       }}
+      onAnimationEnd={deleting ? () => onDelete(task.id) : undefined}
       onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--b0)')}
       onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--b2)')}
       onClick={() => openTask(task.id)}
@@ -140,7 +143,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
             <button onClick={() => { openTask(task.id); setMenu(false); }} style={menuItem}>
               <IconEdit size={13} /> Edit
             </button>
-            <button onClick={() => { onDelete(task.id); setMenu(false); }} style={{ ...menuItem, color: 'var(--p1c)' }}>
+            <button onClick={() => { setDeleting(true); setMenu(false); }} style={{ ...menuItem, color: 'var(--p1c)' }}>
               <IconTrash size={13} /> Delete
             </button>
           </div>
