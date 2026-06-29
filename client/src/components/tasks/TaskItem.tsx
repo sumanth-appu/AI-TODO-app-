@@ -20,6 +20,7 @@ interface Props {
 
 export function TaskItem({ task, onComplete, onDelete }: Props) {
   const [menu, setMenu] = useState(false);
+  const [checkAnim, setCheckAnim] = useState(false);
   const { openTask } = useUiStore();
   const { showToast } = useToast();
   const overdue = isOverdue(task.dueDate);
@@ -34,7 +35,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
         background: 'var(--bg1)', border: '1px solid var(--b2)',
         cursor: 'pointer', position: 'relative',
         opacity: task.completed ? .55 : 1,
-        transition: 'background .12s, border-color .12s',
+        transition: 'background .12s, border-color .12s, opacity .15s',
       }}
       onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--b0)')}
       onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--b2)')}
@@ -45,6 +46,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
         onClick={e => {
           e.stopPropagation();
           const completing = !task.completed;
+          if (completing) setCheckAnim(true);
           onComplete(task.id, completing);
           if (completing) {
             showToast('Task completed', 'success', {
@@ -53,6 +55,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
             });
           }
         }}
+        onAnimationEnd={() => setCheckAnim(false)}
         aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
         style={{
           width: 18, height: 18, flexShrink: 0, marginTop: 1,
@@ -60,6 +63,7 @@ export function TaskItem({ task, onComplete, onDelete }: Props) {
           background: task.completed ? p.color : 'transparent',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
           transition: 'background .15s',
+          animation: checkAnim ? 'ckPop 150ms ease-out' : undefined,
         }}
       >
         {task.completed && <IconCircleCheck size={12} color="#fff" />}
