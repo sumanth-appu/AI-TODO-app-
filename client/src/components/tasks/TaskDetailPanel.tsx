@@ -37,6 +37,7 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
   const [labelPickerOpen, setLabelPickerOpen] = useState(false);
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const [deleteState, setDeleteState] = useState<'idle' | 'confirming'>('idle');
 
   const isOpen = taskId !== null;
 
@@ -69,7 +70,7 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
     await updateTask.mutateAsync({ id: task.id, input: { recurring: val } });
   };
 
-  const handleDelete = async () => {
+  const handleConfirmDelete = async () => {
     if (!task) return;
     closeTask();
     await deleteTask.mutateAsync(task.id);
@@ -283,19 +284,39 @@ export function TaskDetailPanel({ taskId }: { taskId: number }) {
 
       {/* Footer actions */}
       {task && (
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--b1)', display: 'flex', gap: 8 }}>
-          <button
-            onClick={() => completeTask.mutate({ id: task.id, completed: !task.completed })}
-            style={{ flex: 1, background: task.completed ? 'var(--bg3)' : 'var(--accent)', border: 'none', borderRadius: 8, padding: '8px 0', cursor: 'pointer', color: '#fff', fontSize: 12, fontWeight: 600 }}
-          >
-            {task.completed ? 'Mark Incomplete' : 'Mark Complete'}
-          </button>
-          <button
-            onClick={handleDelete}
-            style={{ background: 'var(--p1bg)', border: '1px solid var(--p1b)', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: 'var(--p1c)', display: 'flex', alignItems: 'center' }}
-          >
-            <IconTrash size={14} />
-          </button>
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--b1)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          {deleteState === 'confirming' ? (
+            <>
+              <span style={{ flex: 1, fontSize: 12, color: 'var(--t1)' }}>Delete this task?</span>
+              <button
+                onClick={() => setDeleteState('idle')}
+                style={{ background: 'var(--bg3)', border: 'none', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: 'var(--t1)', fontSize: 12 }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                style={{ background: 'var(--p1c)', border: 'none', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: '#fff', fontSize: 12, fontWeight: 600 }}
+              >
+                Delete
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => completeTask.mutate({ id: task.id, completed: !task.completed })}
+                style={{ flex: 1, background: task.completed ? 'var(--bg3)' : 'var(--accent)', border: 'none', borderRadius: 8, padding: '8px 0', cursor: 'pointer', color: '#fff', fontSize: 12, fontWeight: 600 }}
+              >
+                {task.completed ? 'Mark Incomplete' : 'Mark Complete'}
+              </button>
+              <button
+                onClick={() => setDeleteState('confirming')}
+                style={{ background: 'var(--p1bg)', border: '1px solid var(--p1b)', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: 'var(--p1c)', display: 'flex', alignItems: 'center' }}
+              >
+                <IconTrash size={14} />
+              </button>
+            </>
+          )}
         </div>
       )}
     </aside>
