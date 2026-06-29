@@ -169,3 +169,4 @@ body { height: 100%; }
 @keyframes slideUp   { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes ckPop       { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @keyframes taskDelete  { to { transform: translateY(-8px); opacity: 0; } }
+@keyframes expandForm  { from { max-height: 0; opacity: 0; } to { max-height: 400px; opacity: 1; } }

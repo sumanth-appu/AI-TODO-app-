@@ -28,6 +28,7 @@ interface Props {
 
 export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOpen = false }: Props) {
   const [open, setOpen]                       = useState(defaultOpen);
+  const [formExpanded, setFormExpanded]       = useState(false);
   const [datePanelOpen,    setDatePanelOpen]   = useState(false);
   const [projectPanelOpen, setProjectPanelOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>(projectId);
@@ -76,9 +77,18 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
   const priority = watch('priority');
   const dueDate  = watch('dueDate');
 
+  const handleClose = () => {
+    reset();
+    setSelectedProjectId(projectId);
+    setSelectedLabelIds([]);
+    setFormExpanded(false);
+    setOpen(false);
+    onCancel?.();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); handleSubmit(onSubmit)(); }
-    if (e.key === 'Escape') { reset(); setSelectedProjectId(projectId); setSelectedLabelIds([]); setOpen(false); onCancel?.(); }
+    if (e.key === 'Escape') handleClose();
   };
 
   const onSubmit = async (values: FormValues) => {
@@ -88,6 +98,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
       reset();
       setSelectedProjectId(projectId);
       setSelectedLabelIds([]);
+      setFormExpanded(false);
       setOpen(false);
       onCancel?.();
     } catch {
@@ -115,6 +126,14 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
   }
 
   return (
+    <div
+      style={{
+        overflow: formExpanded ? 'visible' : 'hidden',
+        borderRadius: 10,
+        animation: !formExpanded ? 'expandForm 200ms ease-out' : undefined,
+      }}
+      onAnimationEnd={(e) => { if (e.animationName === 'expandForm') setFormExpanded(true); }}
+    >
     <form
       onSubmit={handleSubmit(onSubmit)}
       style={{ background: 'var(--bg2)', border: '1px solid var(--b0)', borderRadius: 10, padding: 12 }}
@@ -259,7 +278,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button
             type="button"
-            onClick={() => { reset(); setSelectedProjectId(projectId); setSelectedLabelIds([]); setOpen(false); onCancel?.(); }}
+            onClick={handleClose}
             style={{ background: 'none', border: '1px solid var(--b1)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', color: 'var(--t2)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}
           >
             <IconX size={12} /> Cancel
@@ -274,6 +293,7 @@ export function AddTaskForm({ projectId, status = 'BACKLOG', onCancel, defaultOp
         </div>
       </div>
     </form>
+    </div>
   );
 }
 
