@@ -13,6 +13,28 @@ function errText(err: unknown): { content: [{ type: 'text'; text: string }]; isE
 
 export function registerTools(server: McpServer): void {
 
+  // N-05: update_task
+  server.tool(
+    'update_task',
+    'Update fields of an existing task by id. Only provided fields are changed.',
+    {
+      id:          z.number().int().positive(),
+      title:       z.string().min(1).max(500).optional(),
+      description: z.string().max(2000).optional(),
+      dueDate:     z.string().nullable().optional(),
+      priority:    z.enum(['P1', 'P2', 'P3', 'NONE']).optional(),
+      status:      z.enum(['BACKLOG', 'IN_PROGRESS', 'DONE']).optional(),
+      projectId:   z.number().int().positive().nullable().optional(),
+      labelIds:    z.array(z.number().int().positive()).optional(),
+    },
+    async ({ id, ...fields }) => {
+      try {
+        const { data } = await apiClient.patch<{ data: unknown }>(`/tasks/${id}`, fields);
+        return text(data.data);
+      } catch (err) { return errText(err); }
+    },
+  );
+
   // N-04: create_task
   server.tool(
     'create_task',
