@@ -13,6 +13,21 @@ function errText(err: unknown): { content: [{ type: 'text'; text: string }]; isE
 
 export function registerTools(server: McpServer): void {
 
+  // N-07: delete_task
+  server.tool(
+    'delete_task',
+    'Delete a task by id. Also deletes all its subtasks.',
+    {
+      id: z.number().int().positive(),
+    },
+    async ({ id }) => {
+      try {
+        await apiClient.delete(`/tasks/${id}`);
+        return text({ deleted: true, id });
+      } catch (err) { return errText(err); }
+    },
+  );
+
   // N-06: complete_task
   server.tool(
     'complete_task',
