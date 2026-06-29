@@ -8,7 +8,7 @@ import { SearchOverlay } from '@/components/ui/SearchOverlay';
 import { AddTaskForm } from '@/components/tasks/AddTaskForm';
 
 export function Layout() {
-  const { sidebarOpen, closeSidebar, openTaskId } = useUiStore();
+  const { sidebarOpen, closeSidebar, openTaskId, openSearch } = useUiStore();
   const [addTaskOpen, setAddTaskOpen] = useState(false);
 
   useEffect(() => {
@@ -20,6 +20,18 @@ export function Layout() {
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
   }, []);
+
+  // G-06: Ctrl+K and / open search overlay
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); openSearch(); return; }
+      const tag = (e.target as HTMLElement)?.tagName?.toUpperCase();
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable;
+      if (!inInput && e.key === '/') { e.preventDefault(); openSearch(); }
+    };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, [openSearch]);
 
   return (
     <div className="app-shell">
