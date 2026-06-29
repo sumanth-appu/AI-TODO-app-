@@ -9,7 +9,7 @@ import {
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useProjects, useCreateProject, useUpdateProject, useDeleteProject } from '@/hooks/useProjects';
-import { useLabels, useCreateLabel } from '@/hooks/useLabels';
+import { useLabels, useCreateLabel, useDeleteLabel } from '@/hooks/useLabels';
 import { useLogout } from '@/hooks/useAuth';
 import { useTasks } from '@/hooks/useTasks';
 
@@ -24,6 +24,7 @@ export function Sidebar() {
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
   const createLabel   = useCreateLabel();
+  const deleteLabel   = useDeleteLabel();
   const logout = useLogout();
   const navigate = useNavigate();
 
@@ -62,6 +63,11 @@ export function Sidebar() {
   const [newLabelColor,  setNewLabelColor] = useState(PROJECT_COLORS[0]);
   const labelInputRef = useRef<HTMLInputElement>(null);
 
+  // L-05: label context menu
+  const [hoveredLabelId,       setHoveredLabelId]       = useState<number | null>(null);
+  const [labelMenuId,          setLabelMenuId]          = useState<number | null>(null);
+  const [deleteLabelConfirmId, setDeleteLabelConfirmId] = useState<number | null>(null);
+
   // B-02: user initials
   const initials = user?.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) ?? '?';
 
@@ -79,17 +85,19 @@ export function Sidebar() {
     return () => document.removeEventListener('mousedown', handler);
   }, [avatarOpen]);
 
-  // B-07: close project menus on outside click
+  // B-07 + L-05: close project/label menus on outside click
   useEffect(() => {
-    if (!projectMenuId && !deleteConfirmId && !colorPickerId) return;
+    if (!projectMenuId && !deleteConfirmId && !colorPickerId && !labelMenuId && !deleteLabelConfirmId) return;
     const handler = () => {
       setProjectMenuId(null);
       setDeleteConfirmId(null);
       setColorPickerId(null);
+      setLabelMenuId(null);
+      setDeleteLabelConfirmId(null);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [projectMenuId, deleteConfirmId, colorPickerId]);
+  }, [projectMenuId, deleteConfirmId, colorPickerId, labelMenuId, deleteLabelConfirmId]);
 
   // B-03 + B-07: Escape closes all menus/forms
   useEffect(() => {
@@ -99,6 +107,8 @@ export function Sidebar() {
       setProjectMenuId(null);
       setDeleteConfirmId(null);
       setColorPickerId(null);
+      setLabelMenuId(null);
+      setDeleteLabelConfirmId(null);
       if (addingProject) cancelAdd();
       if (addingLabel) cancelAddLabel();
       if (renamingId !== null) { renameCanceled.current = true; setRenamingId(null); }
@@ -153,6 +163,12 @@ export function Sidebar() {
     try { await deleteProject.mutateAsync(id); }
     catch { /* ignore */ }
     setDeleteConfirmId(null);
+  };
+
+  const handleDeleteLabel = async (id: number) => {
+    try { await deleteLabel.mutateAsync(id); }
+    catch { /* ignore */ }
+    setDeleteLabelConfirmId(null);
   };
 
   const cls = ['sidebar', sidebarCollapsed ? 'collapsed' : '', sidebarOpen ? 'mobile-open' : ''].filter(Boolean).join(' ');
@@ -379,24 +395,69 @@ export function Sidebar() {
                   <p className="sidebar-label" style={{ fontSize: 12, color: 'var(--t3)', padding: '2px 12px 4px', margin: 0 }}>No labels</p>
                 )}
                 {labels.map(label => (
-                  <NavLink
-                    key={label.id}
-                    to={`/labels/${label.id}`}
-                    onClick={closeSidebar}
-                    title={label.name}
-                    style={({ isActive }) => ({
-                      display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px',
-                      borderRadius: 8, textDecoration: 'none', fontSize: 13, fontWeight: 500,
-                      color: isActive ? 'var(--accent2)' : 'var(--t1)',
-                      background: isActive ? 'var(--b1)' : 'transparent',
-                      borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
-                      overflow: 'hidden', whiteSpace: 'nowrap',
-                    })}
+                  <div key={label.id} style={{ position: 'relative' }}
+                    onMouseEnter={() => setHoveredLabelId(label.id)}
+                    onMouseLeave={() => setHoveredLabelId(null)}
                   >
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: label.color, flexShrink: 0 }} />
-                    <span className="sidebar-label" style={{ flex: 1 }}>{label.name}</span>
-                    <span className="sidebar-label" style={{ fontSize: 11, color: 'var(--t3)', flexShrink: 0 }}>{label._count?.tasks ?? 0}</span>
-                  </NavLink>
+                    <NavLink
+                      to={`/labels/${label.id}`}
+                      onClick={closeSidebar}
+                      title={label.name}
+                      style={({ isActive }) => ({
+                        display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px',
+                        borderRadius: 8, textDecoration: 'none', fontSize: 13, fontWeight: 500,
+                        color: isActive ? 'var(--accent2)' : 'var(--t1)',
+                        background: isActive ? 'var(--b1)' : 'transparent',
+                        borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                        overflow: 'hidden', whiteSpace: 'nowrap',
+                      })}
+                    >
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: label.color, flexShrink: 0 }} />
+                      <span className="sidebar-label" style={{ flex: 1 }}>{label.name}</span>
+                      <span className="sidebar-label" style={{ fontSize: 11, color: 'var(--t3)', flexShrink: 0 }}>{label._count?.tasks ?? 0}</span>
+                      {hoveredLabelId === label.id && (
+                        <button
+                          type="button"
+                          onClick={e => { e.preventDefault(); e.stopPropagation(); setLabelMenuId(prev => prev === label.id ? null : label.id); }}
+                          className="sidebar-label"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--t2)', display: 'flex', padding: '1px 2px', borderRadius: 4, marginLeft: 2, flexShrink: 0 }}
+                        >
+                          <IconDots size={13} />
+                        </button>
+                      )}
+                    </NavLink>
+                    {/* L-05: label context menu */}
+                    {labelMenuId === label.id && (
+                      <div onMouseDown={e => e.stopPropagation()}
+                        style={{ position: 'absolute', right: 6, top: '100%', zIndex: 200, marginTop: 2, background: 'var(--bg1)', border: '1px solid var(--b1)', borderRadius: 8, padding: 4, boxShadow: '0 4px 16px rgba(0,0,0,.15)', minWidth: 148 }}
+                      >
+                        <button
+                          onClick={() => { setDeleteLabelConfirmId(label.id); setLabelMenuId(null); }}
+                          style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: '#EF4444', fontSize: 13, padding: '6px 10px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8 }}
+                        >
+                          <IconTrash size={13} /> Delete label
+                        </button>
+                      </div>
+                    )}
+                    {/* L-05: delete confirmation */}
+                    {deleteLabelConfirmId === label.id && (
+                      <div onMouseDown={e => e.stopPropagation()}
+                        style={{ position: 'absolute', right: 6, top: '100%', zIndex: 200, marginTop: 2, background: 'var(--bg1)', border: '1px solid var(--b1)', borderRadius: 8, padding: 10, boxShadow: '0 4px 16px rgba(0,0,0,.15)', minWidth: 192 }}
+                      >
+                        <p style={{ fontSize: 12, color: 'var(--t1)', margin: '0 0 8px', lineHeight: 1.4 }}>Delete label and remove from all tasks?</p>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button onClick={() => handleDeleteLabel(label.id)}
+                            style={{ flex: 1, background: '#EF4444', border: 'none', cursor: 'pointer', color: '#fff', fontSize: 12, padding: '5px 8px', borderRadius: 6 }}>
+                            Delete
+                          </button>
+                          <button onClick={() => setDeleteLabelConfirmId(null)}
+                            style={{ flex: 1, background: 'var(--b0)', border: 'none', cursor: 'pointer', color: 'var(--t1)', fontSize: 12, padding: '5px 8px', borderRadius: 6 }}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ))}
                 {/* L-01: + Add label button / inline form */}
                 {!addingLabel && (
