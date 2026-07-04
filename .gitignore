@@ -32,3 +32,20 @@ coverage/
 
 # Prisma
 server/prisma/migrations/*.sql.bak
+
+# Project management / agent workflow files (not part of the codebase)
+.claude/
+client/.claude/
+Communications/
+communication/
+Instructions/
+Requirements/
+error validation/
+IMPLEMENTATION_PLAN.md
+DESIGN_ALIGNMENT_PLAN.md
+DESIGN_DOCUMENT.md
+RESUME_WRITEUP.md
+BUG_REPORT_*.md
+FIX_VALIDATION_*.md
+TEST_RESULTS.md
+mockup.html

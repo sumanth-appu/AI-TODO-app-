@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ─────────────────────────────────────────────────
+
+enum Priority {
+  P1
+  P2
+  P3
+  NONE
+}
+
+enum Recurring {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum TaskStatus {
+  BACKLOG
+  IN_PROGRESS
+  DONE
+}
+
+// ── Models ────────────────────────────────────────────────
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  avatarUrl    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tasks    Task[]
+  projects Project[]
+  labels   Label[]
+}
+
+model Project {
+  id         Int      @id @default(autoincrement())
+  name       String
+  color      String   @default("#6366F1")
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  userId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+
+  @@index([userId])
+}
+
+model Label {
+  id    Int    @id @default(autoincrement())
+  name  String
+  color String @default("#6366F1")
+
+  userId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Task {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  completed   Boolean    @default(false)
+  completedAt DateTime?
+  priority    Priority   @default(NONE)
+  status      TaskStatus @default(BACKLOG)
+  dueDate     DateTime?
+  orderIndex  Int        @default(0)
+  recurring   Recurring?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  projectId Int?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  parentId  Int?
+  parent    Task?  @relation("SubTasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks  Task[] @relation("SubTasks")
+
+  labels Label[]
+
+  @@index([userId])
+  @@index([userId, dueDate])
+  @@index([userId, completed])
+  @@index([userId, projectId])
+  @@index([userId, status])
+}
